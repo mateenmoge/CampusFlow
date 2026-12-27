@@ -142,22 +142,30 @@ export function Participants() {
   async function announce(e: FormEvent) {
     e.preventDefault()
     if (!id || !profile) return
-    const { error } = await supabase.from('event_announcements').insert({ event_id: id, organizer_id: profile.id, title, message })
+    // Server-side RPC inserts the announcement and fans out notifications atomically.
+    const { data, error } = await supabase.rpc('publish_announcement', { p_event_id: id, p_title: title, p_message: message })
     if (error) setMsg(error.message)
     else {
-      // Fan-out in-app notifications to active registrants
-      const targets = regs.filter(r => r.status === 'confirmed' || r.status === 'waitlisted').map(r => r.user_id)
-      if (targets.length) await supabase.from('notifications').insert(targets.map(u => ({ user_id: u, event_id: id, title: `📢 ${title}`, message })))
-      setMsg('Announcement published and notifications created.'); setTitle(''); setMessage('')
+      const res = data as { success: boolean; message: string }
+      setMsg(res.message)
+      if (res.success) { setTitle(''); setMessage('') }
+      load()
     }
+  }
+
+  async function markNoShow(registrationId: string) {
+    const { data, error } = await supabase.rpc('mark_no_show', { p_registration_id: registrationId })
+    setMsg(error ? error.message : (data as { message: string }).message)
+    load()
   }
   return (
     <div><h1 className="text-2xl font-bold">Participants & Waitlist</h1>
       <div className="flex gap-2 mt-4">{(['confirmed', 'waitlisted', 'attended'] as const).map(t => (
         <button key={t} className={tab === t ? 'btn-primary' : 'btn-secondary'} onClick={() => setTab(t)}>{t} ({regs.filter(r => r.status === t).length})</button>))}
         <button className="btn-secondary ml-auto" onClick={exportCsv}>Export CSV</button></div>
-      <div className="card mt-4 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left border-b"><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Ticket</th><th className="p-3">Registered</th></tr></thead>
-        <tbody>{shown.map(r => <tr key={r.id} className="border-b"><td className="p-3">{r.user_name}</td><td className="p-3">{r.user_email}</td><td className="p-3 font-mono text-xs">{r.ticket_code ?? '—'}</td><td className="p-3">{fmtDate(r.created_at)}</td></tr>)}</tbody></table>
+      <div className="card mt-4 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left border-b"><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Ticket</th><th className="p-3">Registered</th><th className="p-3">Action</th></tr></thead>
+        <tbody>{shown.map(r => <tr key={r.id} className="border-b"><td className="p-3">{r.user_name}</td><td className="p-3">{r.user_email}</td><td className="p-3 font-mono text-xs">{r.ticket_code ?? '—'}</td><td className="p-3">{fmtDate(r.created_at)}</td>
+          <td className="p-3">{r.status === 'confirmed' ? <button className="text-xs font-semibold text-rose-700 hover:underline" onClick={() => markNoShow(r.id)}>Mark no-show</button> : <span className="text-xs text-slate-400">—</span>}</td></tr>)}</tbody></table>
         {shown.length === 0 && <p className="p-4 text-slate-500">No {tab} registrations.</p>}</div>
       <form onSubmit={announce} className="card p-5 mt-6 space-y-3">
         <h2 className="font-bold">Send announcement</h2>

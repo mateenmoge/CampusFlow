@@ -355,3 +355,92 @@ describe('seed script', () => {
     await expect(db.exec(seed)).rejects.toThrow(/Sign that user up/)
   })
 })
+
+describe('announcements and no-show', () => {
+  let announceEventId: string
+
+  beforeAll(async () => {
+    const res = await db.query<{ id: string }>(
+      `insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,
+        registration_opens_at, registration_closes_at, capacity, status)
+       values ($1,'Announce Event','d','Technical','Hall', now() + interval '4 days', now() + interval '4 days 1 hour',
+        now() - interval '1 day', now() + interval '3 days', 1, 'published') returning id`,
+      [organizer],
+    )
+    announceEventId = res.rows[0].id
+    await rpc(studentA, 'register_for_event', [announceEventId]) // confirmed
+    await rpc(studentB, 'register_for_event', [announceEventId]) // waitlisted
+  })
+
+  it('organizer publishes an announcement and both active registrants are notified', async () => {
+    const r = await rpc<{ success: boolean; notified: number }>(organizer, 'publish_announcement', [
+      announceEventId,
+      'Venue changed',
+      'The talk moved to Hall B.',
+    ])
+    expect(r.success).toBe(true)
+    expect(r.notified).toBe(2)
+
+    const notes = await db.query<{ user_id: string; title: string }>(
+      `select user_id, title from public.notifications where event_id = $1 order by user_id`,
+      [announceEventId],
+    )
+    expect(notes.rows.length).toBe(2)
+    expect(notes.rows[0].title).toContain('Venue changed')
+
+    const audit = await db.query<{ action: string }>(
+      `select action from public.audit_logs where action = 'announcement_published' and entity_id = (
+         select id from public.event_announcements where event_id = $1)`,
+      [announceEventId],
+    )
+    expect(audit.rows.length).toBe(1)
+  })
+
+  it('rejects an announcement from a student who does not organize the event', async () => {
+    const r = await rpc<{ success: boolean; message: string }>(studentB, 'publish_announcement', [
+      announceEventId,
+      'Fake',
+      'Not allowed',
+    ])
+    expect(r.success).toBe(false)
+    expect(r.message).toMatch(/organizer|admin/i)
+  })
+
+  it('rejects an empty announcement', async () => {
+    const r = await rpc<{ success: boolean; message: string }>(organizer, 'publish_announcement', [
+      announceEventId,
+      '   ',
+      '',
+    ])
+    expect(r.success).toBe(false)
+    expect(r.message).toMatch(/required/i)
+  })
+
+  it('organizer can mark a confirmed registrant as no-show, once', async () => {
+    const reg = await db.query<{ id: string }>(
+      `select id from public.event_registrations where event_id = $1 and user_id = $2`,
+      [announceEventId, studentA],
+    )
+    const ok = await rpc<{ success: boolean }>(organizer, 'mark_no_show', [reg.rows[0].id])
+    expect(ok.success).toBe(true)
+
+    const row = await db.query<{ status: string }>(
+      `select status from public.event_registrations where id = $1`,
+      [reg.rows[0].id],
+    )
+    expect(row.rows[0].status).toBe('no_show')
+
+    const again = await rpc<{ success: boolean; message: string }>(organizer, 'mark_no_show', [reg.rows[0].id])
+    expect(again.success).toBe(false)
+    expect(again.message).toMatch(/only confirmed/i)
+  })
+
+  it('students cannot mark attendance for others', async () => {
+    const reg = await db.query<{ id: string }>(
+      `select id from public.event_registrations where event_id = $1 and user_id = $2`,
+      [announceEventId, studentB],
+    )
+    const r = await rpc<{ success: boolean; message: string }>(studentA, 'mark_no_show', [reg.rows[0].id])
+    expect(r.success).toBe(false)
+  })
+})

@@ -1,8 +1,8 @@
 # CampusFlow Testing
 
-## Automated — 25 passing tests (`npm run test`)
+## Automated — 30 passing tests (`npm run test`)
 
-**`supabase/tests/rpc.test.ts` (19 tests)** — runs the *actual* `supabase/migrations/001_initial.sql` against PGlite (Postgres 17 compiled to WASM) with Supabase-compatible `auth.users` / `auth.uid()` shims, then calls the RPCs as the `authenticated` role so RLS really applies:
+**`supabase/tests/rpc.test.ts` (24 tests)** — runs the *actual* `supabase/migrations/001_initial.sql` against PGlite (Postgres 17 compiled to WASM) with Supabase-compatible `auth.users` / `auth.uid()` shims, then calls the RPCs as the `authenticated` role so RLS really applies:
 
 | Area | Verified behaviour |
 |---|---|
@@ -17,6 +17,8 @@
 | Time window | draft event rejected; past-deadline rejected |
 | Audit | confirmed / waitlisted / cancelled / promoted / checked-in / role-change all logged |
 | RLS | direct INSERT into `event_registrations` rejected; RLS enabled on every table |
+| Announcements | organizer posts → announcement row + one notification per confirmed/waitlisted student, audited; students cannot post |
+| No-show | organizer marks a confirmed registrant `no_show`; repeat attempt rejected; students cannot mark others |
 | Seed | `seed.sql` applies, is idempotent, creates 5 published demo events, errors clearly if the organizer is missing |
 
 **`src/lib/types.test.ts` (3)** — seat-count math (capacity minus confirmed, clamped at 0, missing counts).

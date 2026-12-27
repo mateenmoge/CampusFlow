@@ -327,12 +327,85 @@ grant select on public.events to anon;
 grant select on public.event_announcements to anon;
 grant usage, select on all sequences in schema public to authenticated;
 
+-- ============ RPC: publish_announcement (announcement + notification fan-out) ============
+create or replace function public.publish_announcement(p_event_id uuid, p_title text, p_message text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_user uuid := auth.uid();
+  v_role text;
+  v_organizer uuid;
+  v_announcement uuid;
+  v_count int;
+begin
+  if v_user is null then return jsonb_build_object('success', false, 'message', 'Not authenticated.'); end if;
+  if coalesce(trim(p_title), '') = '' or coalesce(trim(p_message), '') = '' then
+    return jsonb_build_object('success', false, 'message', 'Title and message are required.');
+  end if;
+
+  select organizer_id into v_organizer from public.events where id = p_event_id;
+  if v_organizer is null then return jsonb_build_object('success', false, 'message', 'Event not found.'); end if;
+  select role into v_role from public.profiles where id = v_user;
+  if v_role <> 'admin' and v_organizer <> v_user then
+    return jsonb_build_object('success', false, 'message', 'Only this event organizer or an admin can post announcements.');
+  end if;
+
+  insert into public.event_announcements (event_id, organizer_id, title, message)
+  values (p_event_id, v_user, p_title, p_message)
+  returning id into v_announcement;
+
+  -- Fan out to students who still hold a seat or a waitlist place.
+  insert into public.notifications (user_id, event_id, title, message)
+  select r.user_id, p_event_id, '📢 ' || p_title, p_message
+    from public.event_registrations r
+   where r.event_id = p_event_id and r.status in ('confirmed', 'waitlisted');
+  get diagnostics v_count = row_count;
+
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user, 'announcement_published', 'event_announcements', v_announcement,
+          jsonb_build_object('event_id', p_event_id, 'notified', v_count));
+
+  return jsonb_build_object('success', true, 'message', 'Announcement published and ' || v_count || ' student(s) notified.',
+                            'announcement_id', v_announcement, 'notified', v_count);
+end; $$;
+
+-- ============ RPC: mark_no_show (organizer closes out a no-show) ============
+create or replace function public.mark_no_show(p_registration_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_user uuid := auth.uid();
+  v_reg public.event_registrations%rowtype;
+  v_role text;
+  v_organizer uuid;
+begin
+  if v_user is null then return jsonb_build_object('success', false, 'message', 'Not authenticated.'); end if;
+  select * into v_reg from public.event_registrations where id = p_registration_id for update;
+  if v_reg.id is null then return jsonb_build_object('success', false, 'message', 'Registration not found.'); end if;
+  select organizer_id into v_organizer from public.events where id = v_reg.event_id;
+  select role into v_role from public.profiles where id = v_user;
+  if v_role <> 'admin' and v_organizer <> v_user then
+    return jsonb_build_object('success', false, 'message', 'Only this event organizer or an admin can mark attendance.');
+  end if;
+  if v_reg.status <> 'confirmed' then
+    return jsonb_build_object('success', false, 'message', 'Only confirmed registrations can be marked as no-show (current: ' || v_reg.status || ').');
+  end if;
+
+  update public.event_registrations set status = 'no_show' where id = v_reg.id;
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user, 'attendance_no_show', 'event_registrations', v_reg.id,
+          jsonb_build_object('event_id', v_reg.event_id, 'student', v_reg.user_id));
+  return jsonb_build_object('success', true, 'message', 'Marked as no-show.');
+end; $$;
+
 -- Lock down direct execution: RPCs are the only write path for sensitive ops
 revoke all on function public.register_for_event(uuid) from public;
 revoke all on function public.cancel_event_registration(uuid) from public;
 revoke all on function public.check_in_registration(uuid, text) from public;
 revoke all on function public.admin_set_role(uuid, text) from public;
+revoke all on function public.publish_announcement(uuid, text, text) from public;
+revoke all on function public.mark_no_show(uuid) from public;
 grant execute on function public.register_for_event(uuid) to authenticated;
 grant execute on function public.cancel_event_registration(uuid) to authenticated;
 grant execute on function public.check_in_registration(uuid, text) to authenticated;
 grant execute on function public.admin_set_role(uuid, text) to authenticated;
+grant execute on function public.publish_announcement(uuid, text, text) to authenticated;
+grant execute on function public.mark_no_show(uuid) to authenticated;

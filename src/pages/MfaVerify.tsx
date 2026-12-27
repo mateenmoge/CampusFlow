@@ -45,7 +45,7 @@ export default function MfaVerify() {
         <FormField label="Authentication code" hint="Codes refresh every 30 seconds." htmlFor="code">
           <input
             id="code"
-            className="input text-center font-mono text-[22px] tracking-[0.4em] tabular-nums"
+            className="input figure text-center text-[20px] tracking-[0.3em]"
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
@@ -56,13 +56,13 @@ export default function MfaVerify() {
           />
         </FormField>
 
-        <div className="flex items-center gap-2 rounded-xl bg-canvas px-3.5 py-2.5 text-[12px] muted">
+        <div className="flex items-center gap-2 border-l-2 border-l-line-strong pl-2.5 text-[12px] text-ink-500">
           <Icon name="shield" size={14} className="shrink-0 text-ink-400" />
           Your password alone is not enough to reach this account.
         </div>
 
         {err && (
-          <p role="alert" className="flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[13px] font-medium text-danger-700">
+          <p role="alert" className="notice notice-danger">
             <Icon name="alert" size={15} className="mt-0.5 shrink-0" /> {err}
           </p>
         )}

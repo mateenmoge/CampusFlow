@@ -5,18 +5,14 @@ import { useAuth } from '../context/AuthContext'
 import { attachSeatCounts, fmtDate, seatsLeft, type Announcement, type EventRow, type RegisterResult } from '../lib/types'
 import ErrorState from '../components/ErrorState'
 import { fetchWithRetry } from '../lib/retry'
-import EventCover from '../components/EventCover'
 import { EventStatusBadge } from '../components/ui/Badge'
 import Icon from '../components/ui/Icon'
 
 function NotFoundInline() {
   return (
-    <div className="card mx-auto max-w-lg px-6 py-12 text-center">
-      <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-canvas text-ink-400">
-        <Icon name="compass" size={22} />
-      </span>
-      <h1 className="mt-4 text-lg font-bold">This event isn’t available</h1>
-      <p className="mt-1.5 text-sm leading-relaxed muted">It may be unpublished, cancelled, or not open to you.</p>
+    <div className="card mx-auto max-w-lg px-6 py-10 text-center">
+      <p className="display text-[18px]">This event isn’t available</p>
+      <p className="mt-2 text-[13px] leading-relaxed muted">It may be unpublished, cancelled, or not open to you.</p>
       <Link to="/explore" className="btn-primary mt-5">Browse events</Link>
     </div>
   )
@@ -70,9 +66,9 @@ export default function EventDetail() {
   if (notFound) return <NotFoundInline />
   if (loading || !event) {
     return (
-      <div className="grid gap-6 lg:grid-cols-3" role="status" aria-live="polite">
-        <div className="space-y-4 lg:col-span-2"><div className="skeleton h-52" /><div className="skeleton h-40" /></div>
-        <div className="skeleton h-64" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]" role="status" aria-live="polite">
+        <div className="space-y-3"><div className="skeleton h-7 w-2/3" /><div className="skeleton h-4 w-full" /><div className="skeleton h-4 w-5/6" /><div className="skeleton h-24 w-full" /></div>
+        <div className="skeleton h-52" />
       </div>
     )
   }
@@ -80,126 +76,109 @@ export default function EventDetail() {
   const left = seatsLeft(event)
   const confirmedCount = event.confirmed_count ?? 0
   const waitlisted = event.waitlisted_count ?? 0
-  const fillPct = event.capacity > 0 ? Math.min(100, Math.round((confirmedCount / event.capacity) * 100)) : 0
   const full = left === 0
   const closed = event.status !== 'published'
   const isOwner = profile && event.organizer_id === profile.id
 
   return (
     <div>
-      <nav className="mb-4 flex items-center gap-1.5 text-[12.5px] muted" aria-label="Breadcrumb">
-        <Link to="/explore" className="hover:text-brand-700">Explore events</Link>
-        <Icon name="chevronRight" size={13} />
-        <span className="truncate font-medium text-ink-700">{event.title}</span>
-      </nav>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+        {/* the entry itself */}
+        <article className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
+            <span>{event.category}</span>
+            <span aria-hidden="true">·</span>
+            <EventStatusBadge status={event.status} />
+            {event.organizer_name && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{event.organizer_name}</span>
+              </>
+            )}
+          </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* main column */}
-        <div className="space-y-6 lg:col-span-2">
-          <article className="card overflow-hidden">
-            <EventCover category={event.category} title={event.title} size="lg" />
-            <div className="p-5 sm:p-6">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="badge bg-brand-50 text-brand-700">{event.category}</span>
-                <EventStatusBadge status={event.status} />
-                {event.organizer_name && (
-                  <span className="ml-auto text-[12px] muted">Organized by {event.organizer_name}</span>
-                )}
-              </div>
+          <h1 className="display mt-2 text-[28px] leading-tight sm:text-[34px]">{event.title}</h1>
 
-              <h1 className="mt-3 text-[26px] font-extrabold leading-tight tracking-tight sm:text-[32px]">{event.title}</h1>
-              <p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed text-ink-700">{event.description}</p>
+          <dl className="mt-5 grid gap-x-8 gap-y-3 border-y border-line py-4 sm:grid-cols-2">
+            <Row label="Starts" value={fmtDate(event.start_at)} />
+            <Row label="Ends" value={fmtDate(event.end_at)} />
+            <Row label="Venue" value={event.venue} />
+            <Row label="Registration" value={`${fmtDate(event.registration_opens_at)} — ${fmtDate(event.registration_closes_at)}`} />
+          </dl>
 
-              <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-                <Meta icon="calendar" label="Starts" value={fmtDate(event.start_at)} />
-                <Meta icon="clock" label="Ends" value={fmtDate(event.end_at)} />
-                <Meta icon="pin" label="Venue" value={event.venue} />
-                <Meta icon="clipboard" label="Registration window" value={`${fmtDate(event.registration_opens_at)} → ${fmtDate(event.registration_closes_at)}`} />
-              </dl>
-            </div>
-          </article>
+          <p className="mt-5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-ink-700">{event.description}</p>
 
-          <section className="card p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[16px] font-bold">Announcements</h2>
-              <span className="text-[12px] muted">{ann.length} total</span>
+          <section className="mt-8">
+            <div className="flex items-baseline justify-between border-b border-line pb-2">
+              <h2 className="text-[14px] font-medium">Announcements</h2>
+              <span className="figure text-[11px] text-ink-500">{ann.length}</span>
             </div>
             {ann.length === 0 ? (
-              <p className="mt-3 rounded-xl bg-canvas px-4 py-6 text-center text-[13px] muted">
-                No announcements yet. Registered students are notified the moment one is posted.
+              <p className="py-6 text-[13px] text-ink-500">
+                Nothing posted yet. Registered students are notified the moment one is.
               </p>
             ) : (
-              <ol className="mt-4 space-y-4 border-l border-line pl-5">
+              <ol className="divide-y divide-line">
                 {ann.map((a) => (
-                  <li key={a.id} className="relative">
-                    <span className="absolute -left-[25px] top-2 grid h-2.5 w-2.5 rounded-full bg-brand-600 ring-4 ring-surface" aria-hidden="true" />
-                    <p className="text-[13.5px] font-semibold">{a.title}</p>
-                    <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed muted">{a.message}</p>
-                    <time className="mt-1 block text-[11.5px] muted" dateTime={a.created_at}>{fmtDate(a.created_at)}</time>
+                  <li key={a.id} className="py-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-[13px] font-medium">{a.title}</p>
+                      <time className="figure text-[11px] text-ink-500" dateTime={a.created_at}>{fmtDate(a.created_at)}</time>
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-ink-700">{a.message}</p>
                   </li>
                 ))}
               </ol>
             )}
           </section>
-        </div>
+        </article>
 
-        {/* sidebar */}
-        <aside className="space-y-5 lg:sticky lg:top-20 lg:h-fit">
-          <div className="card p-5">
+        {/* the ledger: seats, and the one action */}
+        <aside className="lg:sticky lg:top-20 lg:h-fit">
+          <div className="card p-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-[13px] font-medium muted">Seats filled</p>
-              <p className="text-[13px] font-bold tabular-nums">{confirmedCount} / {event.capacity}</p>
+              <p className="text-[12px] text-ink-500">Seats taken</p>
+              <p className="figure text-[13px]">
+                {confirmedCount}<span className="text-ink-400">/{event.capacity}</span>
+              </p>
             </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-canvas">
-              <div className={`h-full rounded-full ${full ? 'bg-danger-500' : 'bg-brand-600'}`} style={{ width: `${Math.max(fillPct, 2)}%` }} />
+            <div className="ledger mt-2">
+              <div
+                className={full ? 'ledger-fill ledger-fill-full' : 'ledger-fill'}
+                style={{ width: `${Math.min(100, Math.max(2, Math.round((confirmedCount / event.capacity) * 100)))}%` }}
+              />
             </div>
-            <div className="mt-3 flex items-center justify-between text-[12px]">
-              <span className={full ? 'font-semibold text-danger-600' : 'font-semibold text-success-600'}>
-                {full ? 'Event is full' : `${left} seats left`}
-              </span>
-              <span className="muted">{waitlisted} on waitlist</span>
+            <div className="mt-2 flex items-center justify-between text-[11.5px]">
+              <span className={full ? 'text-brand-700' : 'text-ink-700'}>{full ? 'Full' : `${left} seats left`}</span>
+              <span className="text-ink-500">{waitlisted} waiting</span>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-4">
               {!profile ? (
-                <Link to="/login" className="btn-primary w-full">
-                  <Icon name="lock" size={15} /> Sign in to register
-                </Link>
+                <Link to="/login" className="btn-primary w-full">Log in to register</Link>
               ) : (
-                <button
-                  className="btn-primary w-full"
-                  disabled={busy || closed}
-                  onClick={register}
-                >
-                  {busy ? 'Registering…' : closed ? `Registration ${event.status}` : full ? 'Join waitlist' : 'Register now'}
+                <button className="btn-primary w-full" disabled={busy || closed} onClick={register}>
+                  {busy ? 'Registering…' : closed ? `Registration ${event.status}` : full ? 'Join the waitlist' : 'Register'}
                 </button>
               )}
-              {!profile && <p className="mt-2 text-center text-[11.5px] muted">A free account is enough — no approval needed.</p>}
+              {!profile && <p className="mt-2 text-center text-[11.5px] text-ink-500">A student account is enough for a seat.</p>}
             </div>
 
             {result && (
-              <div
-                role="status"
-                className={`mt-3 flex items-start gap-2 rounded-xl border px-3.5 py-3 text-[12.5px] font-medium ${
-                  result.success
-                    ? 'border-success-600/25 bg-success-50 text-success-700'
-                    : 'border-danger-600/25 bg-danger-50 text-danger-700'
-                }`}
-              >
-                <Icon name={result.success ? 'check' : 'alert'} size={14} className="mt-0.5 shrink-0" />
-                <span>
+              <div role="status" className={`mt-3 border-l-2 pl-2.5 text-[12px] leading-relaxed ${result.success ? 'border-l-success-600' : 'border-l-danger-600'}`}>
+                <p className={result.success ? 'text-success-700' : 'text-danger-600'}>
                   {result.message}
-                  {result.waitlist_position ? ` (position ${result.waitlist_position})` : ''}
-                  {result.success && result.ticket_code && (
-                    <Link to="/my-tickets" className="mt-1 block font-semibold underline">Open your ticket →</Link>
-                  )}
-                </span>
+                  {result.waitlist_position ? ` Position ${result.waitlist_position}.` : ''}
+                </p>
+                {result.success && result.ticket_code && (
+                  <Link to="/my-tickets" className="mt-1 inline-flex items-center gap-1 font-medium text-ink-900 underline underline-offset-2">
+                    Open the ticket <Icon name="arrowRight" size={12} />
+                  </Link>
+                )}
               </div>
             )}
             {err && (
-              <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[12.5px] font-medium text-danger-700">
-                <Icon name="alert" size={14} className="mt-0.5 shrink-0" /> {err}
-              </p>
+              <p role="alert" className="mt-3 border-l-2 border-l-danger-600 pl-2.5 text-[12px] leading-relaxed text-danger-600">{err}</p>
             )}
 
             {isOwner && (
@@ -209,22 +188,20 @@ export default function EventDetail() {
             )}
           </div>
 
-          <div className="card p-5">
-            <h2 className="text-[14px] font-bold">How registration works</h2>
-            <ol className="mt-3 space-y-3">
+          <div className="mt-4 px-1">
+            <p className="text-[12px] text-ink-500">On the day</p>
+            <ol className="mt-2 space-y-2">
               {[
-                'Register — your seat is confirmed or you join the waitlist atomically in Postgres.',
-                'Confirmed students receive a unique QR ticket; waitlisted students do not.',
-                'Cancel anytime; the oldest waitlisted student is promoted automatically.',
-                'On event day the organizer scans your QR once to record attendance.',
-              ].map((t, i) => (
-                <li key={t} className="flex gap-2.5">
-                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-50 text-[10px] font-bold text-brand-700">{i + 1}</span>
-                  <span className="text-[12.5px] leading-relaxed muted">{t}</span>
+                'Confirmed students show a QR code from My tickets.',
+                'The organizer scans it once; the ticket is then spent.',
+                'Waitlisted students hold no ticket until a seat frees up.',
+              ].map((line, i) => (
+                <li key={line} className="flex gap-2.5">
+                  <span className="figure shrink-0 text-[11px] text-ink-400">{i + 1}</span>
+                  <span className="text-[12px] leading-relaxed text-ink-700">{line}</span>
                 </li>
               ))}
             </ol>
-            {profile && <p className="mt-4 border-t border-line pt-3 text-[11.5px] muted">Signed in as {profile.full_name}</p>}
           </div>
         </aside>
       </div>
@@ -232,16 +209,11 @@ export default function EventDetail() {
   )
 }
 
-function Meta({ icon, label, value }: { icon: 'calendar' | 'clock' | 'pin' | 'clipboard'; label: string; value: string }) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex gap-3">
-      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-canvas text-ink-500">
-        <Icon name={icon} size={15} />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">{label}</dt>
-        <dd className="mt-0.5 text-[13px] font-medium leading-snug text-ink-700">{value}</dd>
-      </div>
+    <div>
+      <dt className="text-[11px] text-ink-400">{label}</dt>
+      <dd className="mt-0.5 text-[13px] text-ink-900">{value}</dd>
     </div>
   )
 }

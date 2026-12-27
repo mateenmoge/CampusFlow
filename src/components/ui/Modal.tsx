@@ -48,11 +48,11 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-surface p-5 sm:p-6 shadow-xl animate-rise"
+        className="rise relative w-full rounded-t-lg border border-line bg-surface p-5 shadow-[var(--shadow-pop)] sm:max-w-lg sm:rounded-lg sm:p-6"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold">{title}</h2>
+            <h2 className="text-lg font-medium">{title}</h2>
             {description && <p className="text-sm muted mt-1">{description}</p>}
           </div>
           <button onClick={onClose} className="btn-ghost rounded-lg p-1.5" aria-label="Close dialog">

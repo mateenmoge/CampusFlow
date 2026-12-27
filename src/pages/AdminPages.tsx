@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import { fmtDate, type AuditLog, type EventRow, type Profile } from '../lib/types'
-import { PageHeader, StatCard, EmptyState, SectionHeading } from '../components/ui/Cards'
+import { PageHeader, EmptyState, SectionHeading } from '../components/ui/Cards'
 import { RoleBadge, EventStatusBadge } from '../components/ui/Badge'
 import { ConfirmDialog } from '../components/ui/Modal'
 import { SearchBar } from '../components/ui/SearchBar'
@@ -45,7 +45,6 @@ export function AdminOverview() {
   return (
     <div>
       <PageHeader
-        eyebrow="Administration"
         title="Overview"
         description="Platform-wide totals from the live database. Roles are granted here — never self-assigned at signup."
         actions={
@@ -56,33 +55,39 @@ export function AdminOverview() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total users" value={stats.users} icon="users" hint={`${roles.student} students · ${roles.organizer} organizers · ${roles.admin} admins`} />
-        <StatCard label="Events" value={stats.events} icon="calendar" tone="brand" hint={`${published} currently published`} />
-        <StatCard label="Registrations" value={stats.regs} icon="clipboard" tone="success" hint="All-time registrations" />
-        <StatCard label="Admin accounts" value={roles.admin} icon="shield" tone="danger" hint="Keep this list small" />
+      <div className="card mb-8 grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
+        {([
+          ['Users', stats.users, `${roles.student} students · ${roles.organizer} organizers`],
+          ['Events', stats.events, `${published} published`],
+          ['Registrations', stats.regs, 'All time'],
+          ['Admins', roles.admin, 'Keep this list short'],
+        ] as const).map(([label, value, hint]) => (
+          <div key={label} className="border-b border-line px-4 py-3.5 last:border-b-0 sm:border-b-0 sm:last:border-b-0">
+            <p className="text-[11.5px] text-ink-500">{label}</p>
+            <p className="figure mt-1 text-[24px] leading-none">{value}</p>
+            <p className="mt-1 text-[11.5px] text-ink-400">{hint}</p>
+          </div>
+        ))}
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <div className="mb-8 divide-y divide-line border-y border-line">
         {[
           ['users', 'User management', 'Grant organizer access and demote accounts. Every change is audited.', '/admin/users'],
           ['megaphone', 'Organizers', 'Review who can create events and what they have published.', '/admin/organizers'],
           ['calendar', 'Event management', 'Suspend a problematic event or restore one that was cancelled.', '/admin/events'],
         ].map(([icon, title, body, to]) => (
-          <Link key={to} to={to} className="card card-hover p-5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-700">
-              <Icon name={icon as 'users'} size={17} />
+          <Link key={to} to={to} className="group flex items-start gap-3 py-3.5">
+            <Icon name={icon as 'users'} size={15} className="mt-0.5 shrink-0 text-ink-400" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-medium group-hover:underline group-hover:underline-offset-2">{title}</span>
+              <span className="mt-0.5 block text-[12px] leading-relaxed text-ink-500">{body}</span>
             </span>
-            <p className="mt-3 text-[14px] font-bold">{title}</p>
-            <p className="mt-1 text-[12.5px] leading-relaxed muted">{body}</p>
-            <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-brand-700">
-              Open <Icon name="arrowRight" size={13} />
-            </span>
+            <Icon name="arrowRight" size={13} className="mt-1 shrink-0 text-ink-400" />
           </Link>
         ))}
       </div>
 
-      <section className="mt-8">
+      <section>
         <SectionHeading title="Recent activity" action={<Link to="/admin/audit" className="btn-ghost btn-sm">Full audit log <Icon name="arrowRight" size={14} /></Link>} />
         {loading ? (
           <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-14" />)}</div>
@@ -93,7 +98,7 @@ export function AdminOverview() {
             {recent.map((l) => (
               <li key={l.id} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="font-mono text-[12px] font-semibold text-ink-900">{l.action}</p>
+                  <p className="figure text-[12px] font-medium text-ink-900">{l.action}</p>
                   <p className="truncate text-[12px] muted">{l.entity_type}{l.entity_id ? ` · ${l.entity_id.slice(0, 8)}` : ''}</p>
                 </div>
                 <time className="text-[11.5px] muted" dateTime={l.created_at}>{fmtDate(l.created_at)}</time>
@@ -146,7 +151,7 @@ export function UserManagement() {
       key: 'name', header: 'User',
       render: (u) => (
         <div className="min-w-0">
-          <p className="truncate font-semibold">
+          <p className="truncate font-medium">
             {u.full_name}
             {u.id === me?.id && <span className="ml-1.5 text-[11px] font-medium text-brand-700">(you)</span>}
           </p>
@@ -175,7 +180,6 @@ export function UserManagement() {
   return (
     <div>
       <PageHeader
-        eyebrow="Administration"
         title="User management"
         description="Roles are changed through a protected database function and written to the audit log."
       />
@@ -212,8 +216,8 @@ export function UserManagement() {
         onConfirm={applyRole}
       >
         {pending && (
-          <div className="rounded-xl bg-canvas p-3.5">
-            <p className="text-[13px] font-semibold">{pending.user.full_name}</p>
+          <div className="well p-3.5">
+            <p className="text-[13px] font-medium">{pending.user.full_name}</p>
             <p className="mt-0.5 flex items-center gap-2 text-[12px] muted">
               <RoleBadge role={pending.user.role} /> → <RoleBadge role={pending.role} />
             </p>
@@ -254,20 +258,19 @@ export function Organizers() {
       key: 'name', header: 'Organizer',
       render: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-semibold">{r.full_name}</p>
+          <p className="truncate font-medium">{r.full_name}</p>
           <p className="truncate text-[12px] muted">{r.email}</p>
         </div>
       ),
     },
     { key: 'role', header: 'Role', render: (r) => <RoleBadge role={r.role} /> },
-    { key: 'events', header: 'Events', render: (r) => <span className="text-[12.5px] tabular-nums">{r.eventCount} <span className="muted">({r.publishedCount} live)</span></span> },
+    { key: 'events', header: 'Events', render: (r) => <span className="text-[12.5px] figure">{r.eventCount} <span className="muted">({r.publishedCount} live)</span></span> },
     { key: 'dept', header: 'Department', hideBelow: 'md', render: (r) => <span className="text-[12.5px]">{r.department ?? '—'}</span> },
   ]
 
   return (
     <div>
       <PageHeader
-        eyebrow="Administration"
         title="Organizers"
         description="Everyone who can create events, with how much they have published. Roles are granted in User management."
         actions={<Link to="/admin/users" className="btn-secondary btn-sm">Grant access</Link>}
@@ -325,7 +328,7 @@ export function EventManagement() {
       key: 'title', header: 'Event',
       render: (e) => (
         <div className="min-w-0">
-          <p className="truncate font-semibold">{e.title}</p>
+          <p className="truncate font-medium">{e.title}</p>
           <p className="truncate text-[12px] muted">{e.category} · {e.venue}</p>
         </div>
       ),
@@ -348,7 +351,6 @@ export function EventManagement() {
   return (
     <div>
       <PageHeader
-        eyebrow="Administration"
         title="Event management"
         description="Suspend an event that breaks policy, or restore one that was cancelled by mistake."
       />
@@ -400,7 +402,6 @@ export function AuditLogs() {
   return (
     <div>
       <PageHeader
-        eyebrow="Administration"
         title="Audit logs"
         description="Every sensitive action — registrations, cancellations, waitlist promotions, check-ins and role changes."
       />
@@ -425,7 +426,7 @@ export function AuditLogs() {
             <li key={l.id} className="p-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <p className="font-mono text-[12.5px] font-semibold">{l.action}</p>
+                  <p className="figure text-[12.5px] font-medium">{l.action}</p>
                   <p className="mt-0.5 truncate text-[12px] muted">
                     {l.entity_type}{l.entity_id ? ` · ${l.entity_id}` : ''}
                     {l.actor_id ? ` · by ${l.actor_id.slice(0, 8)}` : ''}
@@ -441,7 +442,7 @@ export function AuditLogs() {
                 </div>
               </div>
               {open === l.id && l.details && (
-                <pre className="mt-2.5 overflow-x-auto rounded-xl bg-canvas p-3 font-mono text-[11.5px] leading-relaxed">
+                <pre className="figure mt-2.5 overflow-x-auto rounded border border-line bg-surface p-3 text-[11.5px] leading-relaxed">
 {JSON.stringify(l.details, null, 2)}
                 </pre>
               )}

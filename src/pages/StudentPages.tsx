@@ -5,9 +5,9 @@ import { useAuth } from '../context/AuthContext'
 import EventCard from '../components/EventCard'
 import { attachSeatCounts, normalizeRegistrations } from '../lib/types'
 import { useToast } from '../components/Toast'
-import { fmtDate, type EventRow, type Notification, type Registration } from '../lib/types'
-import { PageHeader, StatCard, EmptyState, SectionHeading } from '../components/ui/Cards'
-import Badge, { RegistrationStatusBadge, RoleBadge } from '../components/ui/Badge'
+import { fmtDate, fmtDateShort, type EventRow, type Notification, type Registration } from '../lib/types'
+import { PageHeader, SectionHeading, EmptyState } from '../components/ui/Cards'
+import { RegistrationStatusBadge, RoleBadge } from '../components/ui/Badge'
 import { ConfirmDialog } from '../components/ui/Modal'
 import Icon from '../components/ui/Icon'
 import { FormField } from '../components/ui/Form'
@@ -16,7 +16,7 @@ import { CardGridSkeleton } from '../components/Skeleton'
 import ErrorState from '../components/ErrorState'
 
 /* ------------------------------------------------------------------ */
-/* Dashboard                                                           */
+/* Overview                                                            */
 /* ------------------------------------------------------------------ */
 export function Dashboard() {
   const { profile } = useAuth()
@@ -29,13 +29,13 @@ export function Dashboard() {
 
   async function load() {
     setError(''); setLoading(true)
-    const { data, error } = await supabase.from('events').select('*').eq('status', 'published').order('start_at').limit(3)
+    const { data, error } = await supabase.from('events').select('*').eq('status', 'published').order('start_at').limit(4)
     if (error) { setError(error.message); setLoading(false); return }
     setEvents(await attachSeatCounts((data as EventRow[]) ?? []))
     if (profile) {
       const [regRes, notifRes, unreadRes] = await Promise.all([
         supabase.from('event_registrations').select('*, events(*)').eq('user_id', profile.id).order('created_at', { ascending: false }),
-        supabase.from('notifications').select('*').eq('user_id', profile.id).order('created_at', { ascending: false }).limit(5),
+        supabase.from('notifications').select('*').eq('user_id', profile.id).order('created_at', { ascending: false }).limit(4),
         supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).is('read_at', null),
       ])
       setRegs(normalizeRegistrations((regRes.data as Registration[]) ?? []))
@@ -55,68 +55,67 @@ export function Dashboard() {
     [regs],
   )
 
-  const firstName = (profile?.full_name ?? 'Student').split(' ')[0]
+  const figures = [
+    ['Confirmed seats', confirmed.length],
+    ['On waitlists', waitlisted.length],
+    ['Tickets held', confirmed.filter((r) => r.ticket_code).length],
+    ['Unread notices', unread],
+  ] as const
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="eyebrow">Dashboard</p>
-          <h1 className="mt-1.5 text-[26px] font-extrabold tracking-tight">Welcome back, {firstName}</h1>
-          <p className="mt-1.5 text-sm muted">
-            {upcoming.length > 0
-              ? `You have ${upcoming.length} upcoming ${upcoming.length === 1 ? 'event' : 'events'} on your calendar.`
-              : 'Nothing on your calendar yet — discover what is happening on campus.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/explore" className="btn-primary btn-sm"><Icon name="compass" size={15} /> Discover events</Link>
-          <Link to="/my-tickets" className="btn-secondary btn-sm"><Icon name="ticket" size={15} /> My tickets</Link>
-        </div>
+    <div>
+      <PageHeader
+        title="Overview"
+        description={`${profile?.full_name ?? 'Student'} · ${upcoming.length > 0 ? `next event ${upcoming[0].event ? fmtDateShort(upcoming[0].event.start_at) : ''}` : 'nothing scheduled yet'}`}
+        actions={
+          <>
+            <Link to="/explore" className="btn-primary btn-sm">Browse events</Link>
+            <Link to="/my-tickets" className="btn-secondary btn-sm">My tickets</Link>
+          </>
+        }
+      />
+
+      {/* four figures, one row, divided by hairlines. No icons, no sparklines. */}
+      <div className="card mb-8 grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
+        {figures.map(([label, value]) => (
+          <div key={label} className="border-b border-line px-4 py-3.5 last:border-b-0 sm:border-b-0 sm:last:border-b-0">
+            <p className="text-[11.5px] text-ink-500">{label}</p>
+            <p className="figure mt-1 text-[24px] leading-none">{value}</p>
+          </div>
+        ))}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Confirmed seats" value={confirmed.length} icon="check" tone="success" hint="Registration confirmed" />
-        <StatCard label="On waitlists" value={waitlisted.length} icon="clock" tone="warning" hint="Auto-promoted when a seat opens" />
-        <StatCard label="Tickets ready" value={confirmed.filter((r) => r.ticket_code).length} icon="ticket" tone="brand" hint="QR available in My Tickets" />
-        <StatCard label="Unread updates" value={unread} icon="bell" tone="navy" hint="Announcements and promotions" />
-      </div>
-
-      {/* upcoming */}
-      <section>
+      <section className="mb-8">
         <SectionHeading
-          title="Your upcoming events"
+          title="Next on your register"
           action={<Link to="/my-registrations" className="btn-ghost btn-sm">All registrations <Icon name="arrowRight" size={14} /></Link>}
         />
         {loading ? (
-          <div className="skeleton h-24" />
+          <div className="skeleton h-16" />
         ) : upcoming.length === 0 ? (
-          <EmptyState
-            icon="calendar"
-            title="No upcoming registrations"
-            description="Register for an event and it will appear here with its current status."
-            action={<Link to="/explore" className="btn-primary btn-sm">Browse events</Link>}
-          />
+          <p className="border-y border-line py-6 text-[13px] text-ink-500">
+            No upcoming registrations. <Link to="/explore" className="link">Browse what is on</Link>.
+          </p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-line border-y border-line">
             {upcoming.slice(0, 4).map((r) => (
-              <li key={r.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
-                    <Icon name="calendar" size={18} />
+              <li key={r.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-baseline gap-3">
+                  <span className="figure w-20 shrink-0 text-[11.5px] text-ink-500">
+                    {r.event ? fmtDateShort(r.event.start_at) : '—'}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-[14px] font-semibold">
-                      <Link to={`/events/${r.event_id}`} className="hover:text-brand-700">{r.event?.title ?? 'Event'}</Link>
-                    </p>
-                    <p className="mt-0.5 truncate text-[12px] muted">
-                      {r.event ? `${fmtDate(r.event.start_at)} · ${r.event.venue}` : ''}
-                    </p>
+                    <Link to={`/events/${r.event_id}`} className="block truncate text-[13.5px] font-medium hover:underline hover:underline-offset-2">
+                      {r.event?.title ?? 'Event'}
+                    </Link>
+                    <p className="mt-0.5 truncate text-[12px] text-ink-500">{r.event?.venue}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 sm:shrink-0">
+                <div className="flex shrink-0 items-center gap-3 pl-23 sm:pl-0">
                   <RegistrationStatusBadge status={r.status} />
-                  {r.status === 'confirmed' && <Link to="/my-tickets" className="btn-secondary btn-sm">Ticket</Link>}
+                  {r.status === 'confirmed' && (
+                    <Link to="/my-tickets" className="text-[12px] text-ink-700 hover:text-ink-900">Ticket</Link>
+                  )}
                 </div>
               </li>
             ))}
@@ -124,44 +123,33 @@ export function Dashboard() {
         )}
       </section>
 
-      {/* featured */}
-      <section>
-        <SectionHeading title="Featured events" action={<Link to="/explore" className="btn-ghost btn-sm">See all <Icon name="arrowRight" size={14} /></Link>} />
-        {loading ? <CardGridSkeleton count={3} />
+      <section className="mb-8">
+        <SectionHeading title="Open for registration" action={<Link to="/explore" className="btn-ghost btn-sm">See all <Icon name="arrowRight" size={14} /></Link>} />
+        {loading ? <CardGridSkeleton count={4} />
           : error ? <ErrorState message={error} onRetry={load} />
-          : events.length === 0 ? <EmptyState icon="compass" title="No published events yet" description="Events published by organizers will show up here." />
+          : events.length === 0 ? <p className="border-y border-line py-6 text-[13px] text-ink-500">No published events yet.</p>
           : (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {events.map((e) => (
-                <EventCard
-                  key={e.id}
-                  event={e}
-                  seats={{ confirmed: e.confirmed_count ?? 0, capacity: e.capacity }}
-                  footer={<Link to={`/events/${e.id}`} className="btn-secondary btn-sm w-full">View details <Icon name="arrowRight" size={14} /></Link>}
-                />
+            <div className="grid gap-4 sm:grid-cols-2">
+              {events.slice(0, 4).map((e) => (
+                <EventCard key={e.id} event={e} seats={{ confirmed: e.confirmed_count ?? 0, capacity: e.capacity }} />
               ))}
             </div>
           )}
       </section>
 
-      {/* notifications */}
       <section>
-        <SectionHeading
-          title="Recent notifications"
-          action={<Link to="/notifications" className="btn-ghost btn-sm">View all <Icon name="arrowRight" size={14} /></Link>}
-        />
+        <SectionHeading title="Recent notices" action={<Link to="/notifications" className="btn-ghost btn-sm">All <Icon name="arrowRight" size={14} /></Link>} />
         {notifs.length === 0 ? (
-          <EmptyState icon="bell" title="No notifications yet" description="Announcements from organizers and waitlist updates will land here." />
+          <p className="border-y border-line py-6 text-[13px] text-ink-500">No notices yet.</p>
         ) : (
-          <ul className="card divide-y divide-line overflow-hidden">
+          <ul className="divide-y divide-line border-y border-line">
             {notifs.map((n) => (
-              <li key={n.id} className="flex items-start gap-3 p-4">
-                <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${n.read_at ? 'bg-line-strong' : 'bg-brand-600'}`} aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <p className={`text-[13px] ${n.read_at ? 'font-medium text-ink-700' : 'font-semibold'}`}>{n.title}</p>
-                  <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-relaxed muted">{n.message}</p>
+              <li key={n.id} className="flex items-baseline justify-between gap-4 py-3">
+                <div className="min-w-0">
+                  <p className={`truncate text-[13px] ${n.read_at ? 'text-ink-700' : 'font-medium text-ink-900'}`}>{n.title}</p>
+                  <p className="mt-0.5 line-clamp-1 text-[12px] text-ink-500">{n.message}</p>
                 </div>
-                <time className="shrink-0 text-[11px] muted" dateTime={n.created_at}>{fmtDate(n.created_at)}</time>
+                <time className="figure shrink-0 text-[11px] text-ink-400" dateTime={n.created_at}>{fmtDateShort(n.created_at)}</time>
               </li>
             ))}
           </ul>
@@ -172,7 +160,7 @@ export function Dashboard() {
 }
 
 /* ------------------------------------------------------------------ */
-/* My Registrations                                                    */
+/* Registrations                                                       */
 /* ------------------------------------------------------------------ */
 const REG_FILTERS = ['All', 'Confirmed', 'Waitlisted', 'Attended', 'Cancelled'] as const
 type RegFilter = (typeof REG_FILTERS)[number]
@@ -218,60 +206,56 @@ export function MyRegistrations() {
   return (
     <div>
       <PageHeader
-        eyebrow="My activity"
         title="My registrations"
-        description="Confirmed seats, waitlist positions and past attendance — all in one list."
-        actions={<Link to="/explore" className="btn-secondary btn-sm"><Icon name="compass" size={15} /> Find events</Link>}
+        description="Confirmed seats, waitlist places and past attendance, in one list."
+        actions={<Link to="/explore" className="btn-secondary btn-sm">Find events</Link>}
       />
 
-      <div className="mb-5 flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap gap-1.5">
         {REG_FILTERS.map((f) => (
           <button key={f} onClick={() => setFilter(f)} className={`chip ${filter === f ? 'chip-active' : ''}`} aria-pressed={filter === f}>
-            {f} <span className="tabular-nums opacity-60">{counts[f]}</span>
+            {f} <span className="figure text-[11px] opacity-60">{counts[f]}</span>
           </button>
         ))}
       </div>
 
       {loading ? (
-        <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-20" />)}</div>
+        <div className="card divide-y divide-line">{[0, 1, 2].map((i) => <div key={i} className="skeleton m-4 h-10" />)}</div>
       ) : visible.length === 0 ? (
-        <EmptyState
-          icon="clipboard"
-          title={filter === 'All' ? 'No registrations yet' : `No ${filter.toLowerCase()} registrations`}
-          description={filter === 'All' ? 'Register for an event and it will show up here with its live status.' : 'Try a different filter to see the rest of your registrations.'}
-          action={<Link to="/explore" className="btn-primary btn-sm">Browse events</Link>}
-        />
+        <div className="card">
+          <EmptyState
+            title={filter === 'All' ? 'No registrations yet' : `No ${filter.toLowerCase()} registrations`}
+            description={filter === 'All' ? 'Register for an event and it appears here with its live status.' : 'Try a different filter.'}
+            action={<Link to="/explore" className="btn-primary btn-sm">Browse events</Link>}
+          />
+        </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-line border-y border-line">
           {visible.map((r) => (
-            <li key={r.id} className="card p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[14px] font-semibold">
-                      <Link to={`/events/${r.event_id}`} className="hover:text-brand-700">{r.event?.title ?? 'Event'}</Link>
-                    </p>
+            <li key={r.id} className="py-3.5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <Link to={`/events/${r.event_id}`} className="text-[13.5px] font-medium hover:underline hover:underline-offset-2">
+                      {r.event?.title ?? 'Event'}
+                    </Link>
                     <RegistrationStatusBadge status={r.status} />
                   </div>
-                  <p className="mt-1 text-[12.5px] muted">
+                  <p className="mt-0.5 text-[12px] text-ink-500">
                     {r.event ? `${fmtDate(r.event.start_at)} · ${r.event.venue}` : `Registration ${r.id.slice(0, 8)}`}
                   </p>
                   {r.status === 'waitlisted' && (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-warning-700">
-                      <Icon name="clock" size={13} /> You will be promoted automatically if a confirmed seat frees up.
-                    </p>
+                    <p className="mt-1 text-[12px] text-warning-700">Promoted automatically if a confirmed seat frees up</p>
                   )}
                   {r.status === 'attended' && r.checked_in_at && (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-success-700">
-                      <Icon name="check" size={13} /> Checked in {fmtDate(r.checked_in_at)}
-                    </p>
+                    <p className="mt-1 text-[12px] text-success-700">Checked in {fmtDate(r.checked_in_at)}</p>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                  {r.status === 'confirmed' && <Link className="btn-secondary btn-sm" to="/my-tickets">View ticket</Link>}
+                <div className="flex shrink-0 items-center gap-2">
+                  {r.status === 'confirmed' && <Link className="btn-secondary btn-sm" to="/my-tickets">Ticket</Link>}
                   {(r.status === 'confirmed' || r.status === 'waitlisted') && (
-                    <button className="btn-danger btn-sm" onClick={() => setPending(r)}>Cancel</button>
+                    <button className="btn-ghost btn-sm text-danger-600 hover:bg-raised" onClick={() => setPending(r)}>Cancel</button>
                   )}
                 </div>
               </div>
@@ -282,21 +266,21 @@ export function MyRegistrations() {
 
       <ConfirmDialog
         open={Boolean(pending)}
-        title="Cancel this registration?"
+        title="Cancel this registration"
         description={
           pending?.status === 'confirmed'
-            ? 'Your seat will be released immediately and the oldest waitlisted student is promoted automatically. This cannot be undone.'
-            : 'You will lose your place in the waitlist. This cannot be undone.'
+            ? 'The seat is released immediately and the oldest waitlisted student is promoted. This cannot be undone.'
+            : 'You lose the waitlist place. This cannot be undone.'
         }
-        confirmLabel="Yes, cancel registration"
+        confirmLabel="Cancel registration"
         busy={busy}
         onCancel={() => setPending(null)}
         onConfirm={() => pending && cancel(pending.id)}
       >
         {pending && (
-          <div className="rounded-xl bg-canvas p-3.5">
-            <p className="text-[13px] font-semibold">{pending.event?.title ?? 'This event'}</p>
-            <p className="mt-0.5 text-[12px] muted">{pending.event ? fmtDate(pending.event.start_at) : ''}</p>
+          <div className="well px-3 py-2.5">
+            <p className="text-[13px] font-medium">{pending.event?.title ?? 'This event'}</p>
+            <p className="mt-0.5 text-[12px] text-ink-500">{pending.event ? fmtDate(pending.event.start_at) : ''}</p>
           </div>
         )}
       </ConfirmDialog>
@@ -305,7 +289,7 @@ export function MyRegistrations() {
 }
 
 /* ------------------------------------------------------------------ */
-/* My Tickets                                                          */
+/* Tickets — the stub                                                  */
 /* ------------------------------------------------------------------ */
 export function MyTickets() {
   const { profile } = useAuth()
@@ -316,7 +300,7 @@ export function MyTickets() {
 
   useEffect(() => {
     if (!profile) return
-    supabase.from('event_registrations').select('*, events(*)').eq('user_id', profile.id).eq('status', 'confirmed').order('created_at', { ascending: false })
+    supabase.from('event_registrations').select('*, events(*)').eq('user_id', profile.id).in('status', ['confirmed', 'attended']).order('created_at', { ascending: false })
       .then(({ data }) => { setRegs(normalizeRegistrations((data as Registration[]) ?? [])); setLoading(false) })
   }, [profile])
 
@@ -324,71 +308,89 @@ export function MyTickets() {
     try {
       await navigator.clipboard.writeText(code)
       setCopied(code)
-      toast.push('Ticket code copied.', 'success')
+      toast.push('Ticket code copied', 'success')
       window.setTimeout(() => setCopied(''), 2000)
     } catch {
-      toast.push('Copy failed — select the code and copy it manually.', 'error')
+      toast.push('Copy failed — select the code and copy it manually', 'error')
     }
   }
 
   return (
     <div>
       <PageHeader
-        eyebrow="Entry"
         title="My tickets"
-        description="Each confirmed registration has a unique ticket code. Show the QR at the entrance — every ticket admits once."
+        description="One ticket per confirmed seat. The code is issued by the database and admits once."
       />
 
       {loading ? (
-        <div className="grid gap-5 md:grid-cols-2">{[0, 1].map((i) => <div key={i} className="skeleton h-64" />)}</div>
+        <div className="grid gap-4 md:grid-cols-2">{[0, 1].map((i) => <div key={i} className="skeleton h-48" />)}</div>
       ) : regs.length === 0 ? (
-        <EmptyState
-          icon="ticket"
-          title="No confirmed tickets yet"
-          description="Waitlisted students receive a ticket only after being promoted to a confirmed seat."
-          action={<Link to="/explore" className="btn-primary btn-sm">Find an event</Link>}
-        />
+        <div className="card">
+          <EmptyState
+            title="No tickets yet"
+            description="A ticket exists only for a confirmed seat. Waitlisted students get one if a seat frees up."
+            action={<Link to="/explore" className="btn-primary btn-sm">Find an event</Link>}
+          />
+        </div>
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
           {regs.map((r) => (
-            <article key={r.id} className="card overflow-hidden">
-              <div className="bg-navy-900 px-5 py-4 text-white">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">CampusFlow e-ticket</p>
-                <p className="mt-1 text-[15px] font-bold leading-snug">{r.event?.title ?? 'Event'}</p>
-                <p className="mt-0.5 text-[12px] text-white/60">
+            <article key={r.id} className="card relative overflow-hidden">
+              <div className="p-4">
+                <p className="text-[11px] text-ink-500">CampusFlow · admission</p>
+                <h2 className="mt-1 text-[17px] leading-snug">{r.event?.title ?? 'Event'}</h2>
+                <p className="mt-1 text-[12px] text-ink-500">
                   {r.event ? `${fmtDate(r.event.start_at)} · ${r.event.venue}` : ''}
                 </p>
+
+                <div className="mt-4 flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-ink-400">Ticket code</p>
+                    <p className="figure mt-1 break-all text-[13px]">{r.ticket_code}</p>
+                    <button className="btn-secondary btn-sm mt-2.5" onClick={() => r.ticket_code && copy(r.ticket_code)}>
+                      {copied === r.ticket_code ? 'Copied' : 'Copy code'}
+                    </button>
+                    {r.status === 'attended' && (
+                      <div className="mt-4">
+                      <p className="stamp stamp-admitted">
+                        Admitted
+                        {r.checked_in_at && (
+                          <span className="ml-1.5 opacity-70">
+                            {new Date(r.checked_in_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}
+                          </span>
+                        )}
+                      </p>
+                      </div>
+                    )}
+                  </div>
+                  <div className="shrink-0 rounded border border-line bg-white p-2">
+                    {r.ticket_code
+                      ? <QRCodeDisplay value={r.ticket_code} size={104} bare />
+                      : <div className="grid h-[104px] w-[104px] place-items-center text-center text-[11px] text-ink-400">No code</div>}
+                  </div>
+                </div>
               </div>
 
-              <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center">
-                <div className="shrink-0 self-center">
-                  {r.ticket_code
-                    ? <QRCodeDisplay value={r.ticket_code} size={148} />
-                    : <div className="grid h-[172px] w-[172px] place-items-center rounded-2xl border border-dashed border-line-strong text-center text-xs muted">No code issued</div>}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Ticket code</p>
-                  <p className="mt-1 break-all font-mono text-[13px] font-semibold">{r.ticket_code}</p>
-                  <button className="btn-secondary btn-sm mt-2.5" onClick={() => r.ticket_code && copy(r.ticket_code)}>
-                    <Icon name={copied === r.ticket_code ? 'check' : 'clipboard'} size={14} />
-                    {copied === r.ticket_code ? 'Copied' : 'Copy code'}
-                  </button>
-                  <p className="mt-3 flex items-start gap-1.5 text-[11.5px] leading-relaxed muted">
-                    <Icon name="alert" size={13} className="mt-0.5 shrink-0" />
-                    Single use. Scanning marks you attended and cannot be repeated.
-                  </p>
-                </div>
+              {/* perforation: the fold on a paper ticket */}
+              <div className="relative">
+                <div className="perforation" />
+                <span className="absolute -left-2 -top-2 h-4 w-4 rounded-full border border-line bg-canvas" aria-hidden="true" />
+                <span className="absolute -right-2 -top-2 h-4 w-4 rounded-full border border-line bg-canvas" aria-hidden="true" />
               </div>
 
-              <div className="flex items-center justify-between gap-2 border-t border-dashed border-line px-5 py-3">
-                <span className="text-[11px] muted">Registered {fmtDate(r.created_at)}</span>
-                <Link to={`/events/${r.event_id}`} className="btn-ghost btn-sm">Event details <Icon name="arrowRight" size={13} /></Link>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="figure text-[11px] text-ink-400">Reg. {fmtDateShort(r.created_at)}</span>
+                <Link to={`/events/${r.event_id}`} className="text-[12px] text-ink-700 hover:text-ink-900">Event page</Link>
               </div>
             </article>
           ))}
         </div>
       )}
+
+      <p className="mt-5 max-w-2xl text-[12px] leading-relaxed text-ink-500">
+        The QR encodes the ticket code as-is. A scan marks attendance once; a second scan is refused, and
+        both attempts are written to the audit log.
+      </p>
     </div>
   )
 }
@@ -411,7 +413,6 @@ export function NotificationsPage() {
   useEffect(() => {
     if (!profile) return
     load()
-    // Live updates: a waitlist promotion arrives without a reload.
     const channel = supabase
       .channel(`notif-page-${profile.id}`)
       .on('postgres_changes',
@@ -427,7 +428,7 @@ export function NotificationsPage() {
     if (!profile) return
     await supabase.from('notifications').update({ read_at: new Date().toISOString() })
       .eq('user_id', profile.id).is('read_at', null)
-    toast.push('All notifications marked as read.', 'success')
+    toast.push('All notifications marked as read', 'success')
     load()
   }
 
@@ -436,46 +437,35 @@ export function NotificationsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Inbox"
         title="Notifications"
-        description="Announcements from organizers, waitlist promotions and registration updates — delivered live."
+        description="Announcements, waitlist promotions and registration results. New ones arrive without a reload."
         actions={unread > 0 ? <button className="btn-secondary btn-sm" onClick={markAll}>Mark all read</button> : undefined}
       />
 
-      {unread > 0 && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-[12.5px] font-medium text-brand-800">
-          <Icon name="bell" size={15} /> {unread} unread {unread === 1 ? 'notification' : 'notifications'}
-        </div>
-      )}
-
       {loading ? (
-        <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-24" />)}</div>
+        <div className="skeleton h-24" />
       ) : items.length === 0 ? (
-        <EmptyState icon="bell" title="No notifications" description="You are all caught up. New announcements and promotions appear here instantly." />
+        <div className="card">
+          <EmptyState title="Nothing waiting" description="Announcements from organizers and waitlist promotions land here." />
+        </div>
       ) : (
-        <ol className="relative space-y-3 border-l border-line pl-5">
+        <ul className="divide-y divide-line border-y border-line">
           {items.map((n) => (
-            <li key={n.id} className="relative">
-              <span
-                className={`absolute -left-[26px] top-4 grid h-3 w-3 place-items-center rounded-full ring-4 ring-canvas ${n.read_at ? 'bg-line-strong' : 'bg-brand-600'}`}
-                aria-hidden="true"
-              />
-              <div className={`card p-4 ${n.read_at ? '' : 'border-brand-200 shadow-[var(--shadow-card)]'}`}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className={`text-[13.5px] ${n.read_at ? 'font-semibold text-ink-700' : 'font-bold'}`}>{n.title}</p>
-                  {!n.read_at && <Badge tone="brand">New</Badge>}
+            <li key={n.id} className="py-3.5">
+              <div className="flex items-baseline justify-between gap-4">
+                <div className="flex min-w-0 items-baseline gap-2">
+                  {!n.read_at && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600" aria-hidden="true" />}
+                  <p className={`truncate text-[13px] ${n.read_at ? 'text-ink-700' : 'font-medium text-ink-900'}`}>{n.title}</p>
                 </div>
-                <p className="mt-1 text-[13px] leading-relaxed muted">{n.message}</p>
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <time className="text-[11.5px] muted" dateTime={n.created_at}>{fmtDate(n.created_at)}</time>
-                  {!n.read_at && (
-                    <button className="btn-ghost btn-sm" onClick={() => mark(n.id)}>Mark as read</button>
-                  )}
-                </div>
+                <time className="figure shrink-0 text-[11px] text-ink-400" dateTime={n.created_at}>{fmtDate(n.created_at)}</time>
               </div>
+              <p className="mt-1 pl-3.5 text-[12.5px] leading-relaxed text-ink-700">{n.message}</p>
+              {!n.read_at && (
+                <button className="btn-ghost btn-sm mt-1.5" onClick={() => mark(n.id)}>Mark read</button>
+              )}
             </li>
           ))}
-        </ol>
+        </ul>
       )}
     </div>
   )
@@ -496,54 +486,52 @@ export function ProfilePage() {
 
   async function save() {
     if (!profile) return
-    if (!name.trim()) { setErr('Full name cannot be empty.'); return }
+    if (!name.trim()) { setErr('A name is required.'); return }
     setErr(''); setBusy(true)
     const { error } = await supabase.from('profiles').update({ full_name: name.trim(), department: dept || null }).eq('id', profile.id)
     setBusy(false)
     if (error) { setErr(error.message); toast.push(error.message, 'error'); return }
-    toast.push('Profile updated.', 'success')
+    toast.push('Profile updated', 'success')
     refreshProfile()
   }
 
-  const initials = (profile?.full_name ?? '?').split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')
-
   return (
-    <div className="max-w-[720px]">
-      <PageHeader eyebrow="Account" title="Profile" description="Your details are visible to organizers of events you register for." />
+    <div className="max-w-[640px]">
+      <PageHeader title="Profile" description="Organizers of the events you register for see this name and department." />
 
-      <div className="card mb-5 flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-navy-900 text-lg font-bold text-white">{initials || 'C'}</span>
+      <div className="mb-6 flex items-center gap-3 border-b border-line pb-4">
+        <span className="figure grid h-10 w-10 place-items-center rounded-full border border-line-strong text-[13px]">
+          {(profile?.full_name ?? '?').split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}
+        </span>
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[15px] font-bold">{profile?.full_name}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-[13.5px] font-medium">{profile?.full_name}</p>
             <RoleBadge role={profile?.role ?? 'student'} />
           </div>
-          <p className="mt-0.5 truncate text-[13px] muted">{profile?.email}</p>
+          <p className="truncate text-[12px] text-ink-500">{profile?.email}</p>
         </div>
         {profile?.role !== 'student' && (
-          <Link to={profile?.role === 'admin' ? '/admin' : '/organizer'} className="btn-secondary btn-sm sm:ml-auto">
-            Open {profile?.role} workspace
+          <Link to={profile?.role === 'admin' ? '/admin' : '/organizer'} className="btn-secondary btn-sm ml-auto">
+            {profile?.role === 'admin' ? 'Admin' : 'Organizer'} workspace
           </Link>
         )}
       </div>
 
-      <div className="card p-5 sm:p-6">
-        <h2 className="text-[15px] font-bold">Personal details</h2>
-        <div className="mt-4 space-y-4">
-          <FormField label="Full name" htmlFor="profile-name" error={err || undefined}>
-            <input id="profile-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
-          </FormField>
-          <FormField label="Department" hint="Optional — helps organizers group participants." htmlFor="profile-dept">
-            <input id="profile-dept" className="input" value={dept} onChange={(e) => setDept(e.target.value)} />
-          </FormField>
-          <FormField label="Email address" hint="Email is managed by your sign-in provider and cannot be edited here." htmlFor="profile-email">
-            <input id="profile-email" className="input" value={profile?.email ?? ''} readOnly disabled />
-          </FormField>
-        </div>
-        <div className="mt-5 flex items-center gap-3">
-          <button className="btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
-          <Link to="/security" className="btn-ghost btn-sm">Security settings <Icon name="arrowRight" size={13} /></Link>
-        </div>
+      <div className="space-y-4">
+        <FormField label="Full name" htmlFor="profile-name" error={err || undefined}>
+          <input id="profile-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
+        </FormField>
+        <FormField label="Department" hint="Optional. Helps organizers group participants." htmlFor="profile-dept">
+          <input id="profile-dept" className="input" value={dept} onChange={(e) => setDept(e.target.value)} />
+        </FormField>
+        <FormField label="Email" hint="Managed by the sign-in provider and not editable here." htmlFor="profile-email">
+          <input id="profile-email" className="input" value={profile?.email ?? ''} readOnly disabled />
+        </FormField>
+      </div>
+
+      <div className="mt-5 flex items-center gap-3">
+        <button className="btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+        <Link to="/security" className="text-[12px] text-ink-700 hover:text-ink-900">Security settings</Link>
       </div>
     </div>
   )

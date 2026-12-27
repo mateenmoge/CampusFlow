@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
-import EventCover from './EventCover'
-import Badge, { EventStatusBadge } from './ui/Badge'
-import Icon from './ui/Icon'
-import { fmtDate, type EventRow } from '../lib/types'
+import { EventStatusBadge } from './ui/Badge'
+import type { EventRow } from '../lib/types'
+
+const dayFmt = new Intl.DateTimeFormat('en-IN', { day: '2-digit' })
+const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'short' })
 
 /**
- * Event card used on the landing page, discovery grid and organizer lists.
- * Seats come from the real `event_seat_counts_for` RPC result passed in by the page.
+ * An event as a register entry: date leaf on the left in monospace, then the title,
+ * the venue and a thin seat ledger built from real counts. No cover art, no monogram.
  */
 export default function EventCard({
   event,
@@ -17,61 +18,47 @@ export default function EventCard({
   seats?: { confirmed: number; capacity: number } | null
   footer?: React.ReactNode
 }) {
-  const full = seats ? seats.confirmed >= seats.capacity : false
-  const fillPct = seats && seats.capacity > 0 ? Math.min(100, Math.round((seats.confirmed / seats.capacity) * 100)) : 0
+  const start = new Date(event.start_at)
+  const confirmed = seats?.confirmed ?? 0
+  const capacity = seats?.capacity ?? event.capacity
+  const left = Math.max(0, capacity - confirmed)
+  const full = capacity > 0 && left === 0
 
   return (
-    <article className="card card-hover flex flex-col overflow-hidden">
-      <Link to={`/events/${event.id}`} className="block" tabIndex={-1} aria-hidden="true">
-        <EventCover category={event.category} title={event.title} size="md" />
-      </Link>
-
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-center gap-2 mb-2.5">
-          <Badge tone="brand">{event.category}</Badge>
-          <EventStatusBadge status={event.status} />
+    <article className="card card-hover flex flex-col">
+      <div className="flex gap-3 p-4">
+        <div className="w-10 shrink-0 border-r border-line pr-3 text-center">
+          <p className="figure text-[19px] leading-none text-ink-900">{dayFmt.format(start)}</p>
+          <p className="mt-1 text-[11px] leading-none text-ink-500">{monthFmt.format(start)}</p>
         </div>
 
-        <h3 className="text-[15px] font-bold leading-snug">
-          <Link to={`/events/${event.id}`} className="hover:text-brand-700 focus-visible:outline-none focus-visible:underline">
-            {event.title}
-          </Link>
-        </h3>
-
-        <p className="mt-1.5 text-[13px] muted line-clamp-2 leading-relaxed">{event.description}</p>
-
-        <dl className="mt-3 space-y-1.5 text-[13px] text-ink-600">
-          <div className="flex items-center gap-2">
-            <Icon name="calendar" size={14} className="text-ink-400 shrink-0" />
-            <dt className="sr-only">Date</dt>
-            <dd>{fmtDate(event.start_at)}</dd>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
+            <span>{event.category}</span>
+            <span aria-hidden="true">·</span>
+            <EventStatusBadge status={event.status} />
           </div>
-          <div className="flex items-center gap-2">
-            <Icon name="pin" size={14} className="text-ink-400 shrink-0" />
-            <dt className="sr-only">Venue</dt>
-            <dd className="truncate">{event.venue}</dd>
-          </div>
-        </dl>
 
-        {seats && (
-          <div className="mt-3.5">
-            <div className="flex items-center justify-between text-[11px] font-medium text-ink-500 mb-1.5">
-              <span className="tabular-nums">{seats.confirmed} / {seats.capacity} seats filled</span>
-              <span className={full ? 'text-danger-600 font-semibold' : 'text-success-600 font-semibold'}>
-                {full ? 'Waitlist only' : `${seats.capacity - seats.confirmed} left`}
-              </span>
-            </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
-              <div
-                className={full ? 'h-full rounded-full bg-danger-500' : 'h-full rounded-full bg-brand-600'}
-                style={{ width: `${Math.max(fillPct, full ? 100 : 2)}%` }}
-              />
-            </div>
-          </div>
-        )}
+          <h3 className="mt-1 text-[15px] leading-snug font-medium">
+            <Link to={`/events/${event.id}`} className="hover:underline hover:decoration-line-strong hover:underline-offset-2">
+              {event.title}
+            </Link>
+          </h3>
 
-        <div className="mt-auto pt-4">{footer}</div>
+          <p className="mt-1 truncate text-[12.5px] text-ink-500">{event.venue}</p>
+
+          <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-line pt-2">
+            <span className={`text-[11.5px] ${full ? 'text-brand-700' : 'text-ink-500'}`}>
+              {full ? 'Full, waitlist open' : `${left} of ${capacity} seats left`}
+            </span>
+            <span className="figure text-[11px] text-ink-400">
+              {event.waitlisted_count ? `${event.waitlisted_count} waiting` : ''}
+            </span>
+          </div>
+        </div>
       </div>
+
+      {footer && <div className="mt-auto border-t border-line px-4 py-2.5">{footer}</div>}
     </article>
   )
 }

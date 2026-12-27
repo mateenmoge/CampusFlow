@@ -68,13 +68,12 @@ export default function Security() {
   return (
     <div className="max-w-[760px]">
       <PageHeader
-        eyebrow="Account"
         title="Security"
         description="Add a second step at login using any authenticator app — Google Authenticator, Authy, 1Password."
       />
 
       {error && (
-        <p role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[13px] font-medium text-danger-700">
+        <p role="alert" className="notice notice-danger mb-4">
           <Icon name="alert" size={15} className="mt-0.5 shrink-0" /> {error}
         </p>
       )}
@@ -82,11 +81,11 @@ export default function Security() {
       <div className="card p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-ink-700">
               <Icon name="shield" size={19} />
             </span>
             <div>
-              <h2 className="text-[15px] font-bold">Two-factor authentication</h2>
+              <h2 className="text-[15px] font-medium">Two-factor authentication</h2>
               <p className="mt-0.5 text-[12.5px] muted">Time-based one-time codes from your authenticator app.</p>
             </div>
           </div>
@@ -100,7 +99,7 @@ export default function Security() {
             </p>
             <ul className="mt-3 space-y-2">
               {active.map((f) => (
-                <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas px-3.5 py-2.5">
+                <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2.5 last:border-b-0">
                   <span className="flex items-center gap-2 text-[13px] font-medium">
                     <Icon name="lock" size={14} className="text-success-700" />
                     {f.friendly_name ?? 'Authenticator app'}
@@ -116,19 +115,19 @@ export default function Security() {
               Scan this with your authenticator app, then enter the 6-digit code it shows.
             </p>
             <div className="mt-4 flex flex-col items-start gap-5 sm:flex-row">
-              <div className="rounded-2xl border border-line bg-white p-3">
+              <div className="rounded border border-line bg-white p-2.5">
                 <img src={enrolling.qr} alt="Two-factor enrolment QR code" width={150} height={150} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-semibold text-ink-700">Can’t scan?</p>
+                <p className="text-[12px] font-medium text-ink-700">Can’t scan?</p>
                 <p className="mt-0.5 text-[12px] muted">Enter this key manually in your app:</p>
-                <code className="mt-1.5 block break-all rounded-lg bg-canvas p-2.5 font-mono text-[11.5px] leading-relaxed">{enrolling.secret}</code>
+                <code className="figure mt-1.5 block break-all rounded border border-line bg-surface p-2.5 text-[11.5px] leading-relaxed">{enrolling.secret}</code>
               </div>
             </div>
             <div className="mt-5 flex flex-wrap items-end gap-3">
               <FormField label="6-digit code" htmlFor="code" className="w-40">
                 <input
-                  id="code" className="input text-center font-mono text-lg tracking-widest" inputMode="numeric" maxLength={6}
+                  id="code" className="input figure text-center text-lg tracking-widest" inputMode="numeric" maxLength={6}
                   placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                 />
               </FormField>
@@ -140,7 +139,7 @@ export default function Security() {
           </div>
         ) : (
           <div className="mt-5">
-            <p className="flex items-start gap-2 rounded-xl border border-warning-600/25 bg-warning-50 px-3.5 py-3 text-[12.5px] font-medium text-warning-700">
+            <p className="flex items-start gap-2 border-l-2 border-l-warning-600 pl-2.5 text-[12.5px] leading-relaxed text-warning-700">
               <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
               Not enabled — a stolen password alone is currently enough to sign in.
             </p>

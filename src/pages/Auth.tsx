@@ -7,11 +7,11 @@ import Icon from '../components/ui/Icon'
 
 function Alert({ tone, children }: { tone: 'danger' | 'success'; children: React.ReactNode }) {
   const map = {
-    danger: 'border-danger-600/25 bg-danger-50 text-danger-700',
-    success: 'border-success-600/25 bg-success-50 text-success-700',
+    danger: 'notice-danger',
+    success: 'notice-success',
   }
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-xl border px-3.5 py-3 text-[13px] font-medium ${map[tone]}`}>
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={`notice ${map[tone]}`}>
       <Icon name={tone === 'danger' ? 'alert' : 'check'} size={15} className="mt-0.5 shrink-0" />
       <span>{children}</span>
     </div>
@@ -47,9 +47,9 @@ export function Login() {
 
   return (
     <AuthShell
-      title="Welcome back"
+      title="Log in"
       subtitle="Sign in to manage your registrations, tickets and events."
-      footer={<>New to CampusFlow? <Link className="font-semibold text-brand-700 hover:underline" to="/register">Create an account</Link></>}
+      footer={<>New to CampusFlow? <Link className="font-medium text-brand-700 hover:underline" to="/register">Create an account</Link></>}
     >
       <form onSubmit={submit} className="space-y-4">
         <FormField label="Email address" htmlFor="email">
@@ -76,7 +76,7 @@ export function Login() {
         </button>
 
         <div className="flex items-center justify-between text-[13px]">
-          <Link className="font-semibold text-brand-700 hover:underline" to="/forgot-password">Forgot password?</Link>
+          <Link className="font-medium text-brand-700 hover:underline" to="/forgot-password">Forgot password?</Link>
           <Link className="muted hover:text-brand-700" to="/explore">Browse as guest</Link>
         </div>
       </form>
@@ -108,9 +108,9 @@ export function Register() {
 
   return (
     <AuthShell
-      title="Create your student account"
+      title="Create account"
       subtitle="Free for students. Organizer and admin access is granted by an administrator — never self-selected."
-      footer={<>Already have an account? <Link className="font-semibold text-brand-700 hover:underline" to="/login">Sign in</Link></>}
+      footer={<>Already have an account? <Link className="font-medium text-brand-700 hover:underline" to="/login">Sign in</Link></>}
     >
       <form onSubmit={submit} className="space-y-4">
         <FormField label="Full name" htmlFor="name">
@@ -137,9 +137,9 @@ export function Register() {
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <div className="flex items-start gap-2 rounded-xl bg-canvas px-3.5 py-3 text-[12px] leading-relaxed muted">
+        <div className="flex items-start gap-2 border-l-2 border-l-line-strong pl-2.5 text-[12px] leading-relaxed text-ink-500">
           <Icon name="shield" size={14} className="mt-0.5 shrink-0 text-ink-400" />
-          Every new account starts as a <strong className="font-semibold text-ink-700">student</strong>. Roles are protected in the database, not just in this form.
+          Every new account starts as a <strong className="font-medium text-ink-700">student</strong>. Roles are protected in the database, not just in this form.
         </div>
 
         {err && <Alert tone="danger">{err}</Alert>}

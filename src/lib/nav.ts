@@ -15,10 +15,10 @@ export function navForRole(role: string): NavGroup[] {
   const student: NavGroup = {
     title: 'Student',
     items: [
-      { to: '/dashboard', label: 'Overview', icon: 'home', end: true },
-      { to: '/explore', label: 'Discover Events', icon: 'compass' },
-      { to: '/my-registrations', label: 'My Registrations', icon: 'clipboard' },
-      { to: '/my-tickets', label: 'My Tickets', icon: 'ticket' },
+      { to: '/dashboard', label: 'Dashboard', icon: 'home', end: true },
+      { to: '/explore', label: 'Discover events', icon: 'compass' },
+      { to: '/my-registrations', label: 'My registrations', icon: 'clipboard' },
+      { to: '/my-tickets', label: 'My tickets', icon: 'ticket' },
       { to: '/notifications', label: 'Notifications', icon: 'bell' },
     ],
   }
@@ -26,22 +26,22 @@ export function navForRole(role: string): NavGroup[] {
   const organizer: NavGroup = {
     title: 'Organizer',
     items: [
-      { to: '/organizer', label: 'Overview', icon: 'activity', end: true },
-      { to: '/organizer/events', label: 'My Events', icon: 'calendar' },
-      { to: '/organizer/create', label: 'Create Event', icon: 'plus' },
+      { to: '/organizer', label: 'Organizer overview', icon: 'activity', end: true },
+      { to: '/organizer/events', label: 'My events', icon: 'calendar' },
+      { to: '/organizer/create', label: 'Create event', icon: 'plus' },
       { to: '/organizer/announcements', label: 'Announcements', icon: 'megaphone' },
-      { to: '/organizer/scanner', label: 'QR Scanner', icon: 'scan' },
+      { to: '/organizer/scanner', label: 'QR scanner', icon: 'scan' },
     ],
   }
 
   const admin: NavGroup = {
     title: 'Administration',
     items: [
-      { to: '/admin', label: 'Overview', icon: 'shield', end: true },
+      { to: '/admin', label: 'Admin overview', icon: 'shield', end: true },
       { to: '/admin/users', label: 'Users', icon: 'users' },
       { to: '/admin/organizers', label: 'Organizers', icon: 'megaphone' },
       { to: '/admin/events', label: 'Events', icon: 'calendar' },
-      { to: '/admin/audit', label: 'Audit Logs', icon: 'clipboard' },
+      { to: '/admin/audit', label: 'Audit logs', icon: 'clipboard' },
     ],
   }
 
@@ -58,7 +58,6 @@ export function navForRole(role: string): NavGroup[] {
   if (role === 'admin') groups.push(admin)
   groups.push(account)
 
-  // Organizers/admins lose the redundant student "Overview" first item? No — keep it:
-  // every role still needs discovery, tickets and notifications.
+  // Every role keeps discovery, tickets and notifications; the extra groups stack below.
   return groups
 }

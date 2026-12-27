@@ -24,21 +24,35 @@ One connected lifecycle: student discovers → registers (confirmed or waitliste
 React 19 + TypeScript + Vite + Tailwind CSS 4 · React Router · Supabase (Postgres, Auth, RLS, RPC) · qrcode.react · html5-qrcode · Vercel
 
 ## Frontend design system
-A single design-token layer (`src/index.css`, Tailwind 4 `@theme`) drives every screen: canvas
-`#F6F8FC`, surface white, navy sidebar `#101B35`, brand `#4263EB`, ink `#172033`/`#68738A`,
-line `#E7EBF2`, success/warning/danger for state. 12–18px radii, 8px spacing rhythm, one restrained
-shadow scale, Inter, `prefers-reduced-motion` respected.
+The interface is built as a **campus register**: warm paper stock, ink text, ruled hairlines, and one
+office-stamp accent. A single token layer (`src/index.css`, Tailwind 4 `@theme`) drives every screen —
+canvas `#F2EFE7`, card stock `#FBFAF5`, night sidebar `#1B1815`, stamp accent `#3B4A6B` (reserved for
+links, the unread mark and the active nav edge), ink `#1E1A15`/`#453D33`/`#6C6459`, hairline
+`#DDD6C7`, and toned moss / ochre / brick for status. Serif for titles, system sans for text, mono for
+counts, codes and dates. Radii 4–6px (chips, notices), 8–10px (buttons, inputs), 12px (cards); a 4px
+spacing grid; one 320 ms entrance on a single easing curve; `prefers-reduced-motion` respected.
+
+The two moments that carry colour are the **ticket stub** (perforation, mono code, rubber stamp) and
+the **check-in stamp** (*admitted* / *refused*). Everything else stays quiet: hairline rules, dot-and-word
+status, tabular figures, sentence case, two font weights.
 
 Reusable components live in `src/components/ui/`: `Button`/`ButtonLink`, `Badge` +
 `EventStatusBadge`/`RegistrationStatusBadge`/`RoleBadge`, `PageHeader`, `StatCard`, `EmptyState`,
 `SectionHeading`, `FormField`/`PasswordField`, `DataTable` (real table ≥ md, stacked cards below),
 `Modal`/`ConfirmDialog` (focus trap-lite, Escape, scroll lock), `SearchBar`, `FilterDropdown`,
-`QRCodeDisplay`, `Icon` (inline SVG — no icon dependency). Domain components: `EventCard`,
-`EventCover`, `AppShell` (sidebar + topbar + mobile drawer), `PublicShell` (marketing header/footer),
-`AuthShell`, `Brand`, `Toast`, `Skeleton`, `ErrorState`, `ErrorBoundary`.
+`QRCodeDisplay`, `Icon` (inline SVG — no icon dependency). Domain components: `EventCard` (a register
+entry: mono date leaf, category, venue, seats left), `AppShell` (sidebar + topbar + mobile drawer),
+`PublicShell` (public header/footer), `AuthShell`, `Brand` (flat gate-arch mark), `Toast`, `Skeleton`,
+`ErrorState`, `ErrorBoundary`.
 
 Every number, badge, ticket and notification on screen comes from Supabase — there are no hardcoded
-demo cards, fake charts or decorative buttons. Layout is verified for horizontal overflow at
+demo cards, fake charts or decorative buttons, and the landing page says out loud that its seat counts
+come from the live database.
+
+The visual language was audited and rebuilt with **[unslop](https://github.com/heydamir/unslop)** by
+**[Damir Sokolovsky](https://github.com/heydamir)** (CC BY 4.0), a method for removing the tells of
+AI-generated UI. The skill is vendored, with its licence, at `.agents/skills/unslop/`; what was changed
+and why is recorded in `REDESIGN_REPORT.md` §0. Layout is verified for horizontal overflow at
 1440 / 1280 / 768 / 390 / 360 px (`npm run screenshots` runs the audit and prints PASS/FAIL).
 
 ## Live demo
@@ -119,3 +133,8 @@ See [TEAM_TASKS.md](TEAM_TASKS.md).
 
 ## AI disclosure
 This project was built with AI coding assistance (Arena.ai agent). All code is original to this team, written after the problem statement release. No pre-built hackathon projects were copied.
+
+The interface was reviewed against [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky
+(CC BY 4.0), a published method for removing the visual tells of AI-generated UI, and rebuilt to the
+direction recorded in `REDESIGN_REPORT.md` §0. The skill's text is vendored unmodified at
+`.agents/skills/unslop/` with its licence and citation.

@@ -32,7 +32,7 @@ export default class ErrorBoundary extends Component<Props, State> {
 
     return (
       <div role="alert" className="card p-6 my-6 border-red-200 bg-red-50">
-        <h2 className="text-lg font-bold text-red-800">Something went wrong on this screen</h2>
+        <h2 className="text-lg font-medium text-red-800">Something went wrong on this screen</h2>
         <p className="text-sm text-red-700 mt-1">
           The rest of the app still works. You can retry, or go back to a safe page.
         </p>

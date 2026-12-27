@@ -27,11 +27,12 @@ Note: client-side inserts into `notifications`, `event_registrations` and `audit
 React Router routes per role; `ProtectedRoute` enforces roles client-side (server enforces via RLS/RPC). Pages call `supabase.rpc(...)` for sensitive ops and plain queries for reads.
 
 One `AppLayout` chooses the shell: `AppShell` (role-aware sidebar + topbar + mobile drawer) for
-signed-in users, `PublicShell` (marketing header/footer) for guests. Presentation is a token layer
-plus a small component kit — `src/index.css` (`@theme` tokens) and `src/components/ui/*`
-(`Button`, `Badge`, `PageHeader`, `StatCard`, `EmptyState`, `FormField`/`PasswordField`,
-`DataTable`, `Modal`/`ConfirmDialog`, `SearchBar`, `Icon`, `QRCodeDisplay`). Domain components
-(`EventCard`, `EventCover`, `AppShell`, `AuthShell`) compose them; pages hold only data loading and
+signed-in users, `PublicShell` (public header/footer) for guests. Presentation is a token layer
+plus a small component kit — `src/index.css` (`@theme` tokens: paper, ink, stamp accent, hairlines)
+and `src/components/ui/*` (`Button`, `Badge`, `PageHeader`, `StatCard`, `EmptyState`,
+`FormField`/`PasswordField`, `DataTable`, `Modal`/`ConfirmDialog`, `SearchBar`, `Icon`,
+`QRCodeDisplay`). Domain components (`EventCard`, `EventStub`-style ticket markup, `AppShell`,
+`AuthShell`, `Brand`) compose them; pages hold only data loading and
 state. No data is hardcoded in the view layer: seat counts come from `event_seat_counts_for`,
 tickets from `event_registrations.ticket_code`, notifications and audit rows from their tables.
 

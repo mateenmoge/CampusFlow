@@ -17,10 +17,10 @@ export function useToast() {
 
 let nextId = 1
 
-const toneStyle: Record<Tone, { wrap: string; icon: IconName; badge: string }> = {
-  success: { wrap: 'border-success-600/25 bg-success-50', icon: 'check', badge: 'bg-success-600' },
-  error: { wrap: 'border-danger-600/25 bg-danger-50', icon: 'alert', badge: 'bg-danger-600' },
-  info: { wrap: 'border-line bg-surface', icon: 'bell', badge: 'bg-brand-600' },
+const toneStyle: Record<Tone, { wrap: string; icon: IconName; ink: string }> = {
+  success: { wrap: 'border-line border-l-2 border-l-success-600 bg-surface', icon: 'check', ink: 'text-success-700' },
+  error: { wrap: 'border-line border-l-2 border-l-danger-600 bg-surface', icon: 'alert', ink: 'text-danger-600' },
+  info: { wrap: 'border-line border-l-2 border-l-ink-400 bg-surface', icon: 'info', ink: 'text-ink-700' },
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -48,12 +48,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={t.id}
-              className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 shadow-[var(--shadow-pop)] animate-rise ${style.wrap}`}
+              className={`rise flex items-start gap-2.5 rounded-md px-3.5 py-2.5 shadow-[var(--shadow-pop)] ${style.wrap}`}
             >
-              <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-white ${style.badge}`}>
-                <Icon name={style.icon} size={13} />
-              </span>
-              <p className="flex-1 text-[13px] font-medium leading-relaxed text-ink-900">{t.message}</p>
+              <Icon name={style.icon} size={14} className={`mt-0.5 shrink-0 ${style.ink}`} />
+              <p className="flex-1 text-[12.5px] leading-relaxed text-ink-900">{t.message}</p>
               <button
                 className="rounded-md p-1 text-ink-400 transition hover:bg-black/5 hover:text-ink-700"
                 aria-label="Dismiss notification"

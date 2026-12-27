@@ -5,13 +5,12 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { CATEGORIES, attachSeatCounts, fmtDate, type Announcement, type EventRow, type Registration } from '../lib/types'
 import { useToast } from '../components/Toast'
-import { PageHeader, StatCard, EmptyState, SectionHeading } from '../components/ui/Cards'
+import { PageHeader, EmptyState, SectionHeading } from '../components/ui/Cards'
 import { EventStatusBadge } from '../components/ui/Badge'
 import { ConfirmDialog } from '../components/ui/Modal'
 import { FormField } from '../components/ui/Form'
 import { SearchBar } from '../components/ui/SearchBar'
 import DataTable, { type Column } from '../components/ui/DataTable'
-import EventCover from '../components/EventCover'
 import Icon from '../components/ui/Icon'
 
 /* ------------------------------------------------------------------ */
@@ -39,58 +38,86 @@ export function OrganizerDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Organizer"
         title="Overview"
-        description="Your events, seat occupancy and waitlist pressure at a glance."
+        description="Occupancy and waitlist pressure across the events you run."
         actions={
           <>
-            <Link to="/organizer/create" className="btn-primary btn-sm"><Icon name="plus" size={15} /> Create event</Link>
-            <Link to="/organizer/scanner" className="btn-secondary btn-sm"><Icon name="scan" size={15} /> Scanner</Link>
+            <Link to="/organizer/create" className="btn-primary btn-sm">Create event</Link>
+            <Link to="/organizer/scanner" className="btn-secondary btn-sm">Scanner</Link>
           </>
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="My events" value={events.length} icon="calendar" hint={`${drafts.length} draft · ${published.length} published`} />
-        <StatCard label="Published" value={published.length} icon="check" tone="success" hint="Visible to students" />
-        <StatCard label="Seats filled" value={seatsTaken} icon="users" tone="brand" hint="Confirmed across all your events" />
-        <StatCard label="On waitlists" value={waitlisted} icon="clock" tone="warning" hint="Waiting for a free seat" />
+      <div className="card mb-8 grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
+        {([
+          ['Events', events.length],
+          ['Published', published.length],
+          ['Seats filled', seatsTaken],
+          ['On waitlists', waitlisted],
+        ] as const).map(([label, value]) => (
+          <div key={label} className="border-b border-line px-4 py-3.5 last:border-b-0 sm:border-b-0 sm:last:border-b-0">
+            <p className="text-[11.5px] text-ink-500">{label}</p>
+            <p className="figure mt-1 text-[24px] leading-none">{value}</p>
+          </div>
+        ))}
       </div>
 
-      <section className="mt-8">
+      <section>
         <SectionHeading
-          title="Recent events"
+          title="Occupancy by event"
+          note={drafts.length > 0 ? `${drafts.length} still in draft, hidden from students` : undefined}
           action={<Link to="/organizer/events" className="btn-ghost btn-sm">Manage all <Icon name="arrowRight" size={14} /></Link>}
         />
         {loading ? (
-          <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-20" />)}</div>
+          <div className="divide-y divide-line border-y border-line">{[0, 1, 2].map((i) => <div key={i} className="skeleton my-3 h-10" />)}</div>
         ) : events.length === 0 ? (
-          <EmptyState
-            icon="calendar"
-            title="You haven’t created an event yet"
-            description="Create your first event, publish it, and students can register immediately."
-            action={<Link to="/organizer/create" className="btn-primary btn-sm">Create an event</Link>}
-          />
+          <div className="card">
+            <EmptyState
+              title="No events yet"
+              description="Create one, publish it, and students can register immediately."
+              action={<Link to="/organizer/create" className="btn-primary btn-sm">Create an event</Link>}
+            />
+          </div>
         ) : (
-          <ul className="space-y-3">
-            {events.slice(0, 5).map((e) => (
-              <li key={e.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-[14px] font-semibold">{e.title}</p>
-                    <EventStatusBadge status={e.status} />
+          <ul className="divide-y divide-line border-y border-line">
+            {events.map((e) => {
+              const taken = e.confirmed_count ?? 0
+              const pct = Math.min(100, Math.max(2, Math.round((taken / e.capacity) * 100)))
+              const full = taken >= e.capacity
+              return (
+                <li key={e.id} className="py-3.5">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <Link to={`/organizer/events/${e.id}/participants`} className="truncate text-[13.5px] font-medium hover:underline hover:underline-offset-2">
+                          {e.title}
+                        </Link>
+                        <EventStatusBadge status={e.status} />
+                      </div>
+                      <p className="mt-0.5 text-[12px] text-ink-500">{fmtDate(e.start_at)} · {e.venue}</p>
+                    </div>
+
+                    <div className="flex items-center gap-3 sm:w-[260px] sm:shrink-0">
+                      <div className="ledger">
+                        <div className={full ? 'ledger-fill ledger-fill-full' : 'ledger-fill'} style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="figure shrink-0 text-[11.5px] text-ink-500">
+                        {taken}/{e.capacity}
+                      </span>
+                      <span className="figure w-20 shrink-0 text-right text-[11.5px] text-ink-400">
+                        {e.waitlisted_count ? `${e.waitlisted_count} waiting` : ''}
+                      </span>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-3">
+                      <Link to={`/organizer/events/${e.id}/participants`} className="text-[12px] text-ink-700 hover:text-ink-900">Participants</Link>
+                      <Link to={`/organizer/events/${e.id}/edit`} className="text-[12px] text-ink-700 hover:text-ink-900">Edit</Link>
+                      <Link to={`/events/${e.id}`} className="text-[12px] text-ink-500 hover:text-ink-900">Page</Link>
+                    </div>
                   </div>
-                  <p className="mt-0.5 text-[12px] muted">
-                    {fmtDate(e.start_at)} · {e.confirmed_count ?? 0}/{e.capacity} seats · {e.waitlisted_count ?? 0} waitlisted
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Link to={`/organizer/events/${e.id}/participants`} className="btn-secondary btn-sm">Participants</Link>
-                  <Link to={`/organizer/events/${e.id}/edit`} className="btn-secondary btn-sm">Edit</Link>
-                  <Link to={`/events/${e.id}`} className="btn-ghost btn-sm">Public page</Link>
-                </div>
-              </li>
-            ))}
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
@@ -142,14 +169,13 @@ export function CreateEvent() {
   return (
     <div className="max-w-[860px]">
       <PageHeader
-        eyebrow="Organizer"
         title="Create event"
         description="Drafts stay hidden from students until you publish. Capacity is enforced by the database."
       />
 
       <form onSubmit={submit} className="space-y-5" noValidate>
         <section className="card p-5 sm:p-6">
-          <h2 className="text-[15px] font-bold">Event details</h2>
+          <h2 className="mb-4 border-b border-line pb-2 text-[14px] font-medium">Event details</h2>
           <div className="mt-4 space-y-4">
             <FormField label="Title" htmlFor="t">
               <input id="t" className="input" required placeholder="Hack the Campus — 24h build" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
@@ -171,7 +197,7 @@ export function CreateEvent() {
         </section>
 
         <section className="card p-5 sm:p-6">
-          <h2 className="text-[15px] font-bold">Schedule &amp; registration window</h2>
+          <h2 className="mb-4 border-b border-line pb-2 text-[14px] font-medium">Schedule &amp; registration window</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <FormField label="Event starts" htmlFor="s">
               <input id="s" type="datetime-local" className="input" required value={f.start_at} onChange={(e) => setF({ ...f, start_at: e.target.value })} />
@@ -189,7 +215,7 @@ export function CreateEvent() {
         </section>
 
         <section className="card p-5 sm:p-6">
-          <h2 className="text-[15px] font-bold">Capacity &amp; visibility</h2>
+          <h2 className="mb-4 border-b border-line pb-2 text-[14px] font-medium">Capacity &amp; visibility</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <FormField label="Capacity" hint="Registered students beyond this limit join the waitlist." htmlFor="cap">
               <input id="cap" type="number" min={1} className="input" required value={f.capacity} onChange={(e) => setF({ ...f, capacity: Number(e.target.value) })} />
@@ -204,7 +230,7 @@ export function CreateEvent() {
         </section>
 
         {err && (
-          <p role="alert" className="flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[13px] font-medium text-danger-700">
+          <p role="alert" className="notice notice-danger">
             <Icon name="alert" size={15} className="mt-0.5 shrink-0" /> {err}
           </p>
         )}
@@ -259,7 +285,7 @@ export function ManageEvents() {
       header: 'Event',
       render: (e) => (
         <div className="min-w-0">
-          <p className="truncate font-semibold">{e.title}</p>
+          <p className="truncate font-medium">{e.title}</p>
           <p className="text-[12px] muted">{e.category} · {e.venue}</p>
         </div>
       ),
@@ -269,7 +295,7 @@ export function ManageEvents() {
     {
       key: 'seats', header: 'Seats', hideBelow: 'md',
       render: (e) => (
-        <span className="text-[12.5px] tabular-nums">
+        <span className="text-[12.5px] figure">
           {e.confirmed_count ?? 0}/{e.capacity}
           {e.waitlisted_count ? <span className="ml-1 text-warning-700">+{e.waitlisted_count} wl</span> : null}
         </span>
@@ -292,7 +318,6 @@ export function ManageEvents() {
   return (
     <div>
       <PageHeader
-        eyebrow="Organizer"
         title="My events"
         description="Publish drafts, close registration and jump into participant management."
         actions={<Link to="/organizer/create" className="btn-primary btn-sm"><Icon name="plus" size={15} /> Create event</Link>}
@@ -332,8 +357,8 @@ export function ManageEvents() {
         onConfirm={() => cancelTarget && setStatusFor(cancelTarget.id, 'cancelled')}
       >
         {cancelTarget && (
-          <div className="rounded-xl bg-canvas p-3.5">
-            <p className="text-[13px] font-semibold">{cancelTarget.title}</p>
+          <div className="well p-3.5">
+            <p className="text-[13px] font-medium">{cancelTarget.title}</p>
             <p className="mt-0.5 text-[12px] muted">{cancelTarget.confirmed_count ?? 0} confirmed · {cancelTarget.waitlisted_count ?? 0} waitlisted</p>
           </div>
         )}
@@ -374,18 +399,14 @@ export function EditEvent() {
   return (
     <div className="max-w-[860px]">
       <PageHeader
-        eyebrow="Organizer"
         title="Edit event"
         actions={<Link to={`/organizer/events/${f.id}/participants`} className="btn-secondary btn-sm">Participants</Link>}
       />
 
-      <div className="card mb-5 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        <div className="h-20 w-32 shrink-0 overflow-hidden rounded-xl">
-          <EventCover category={f.category} title={f.title} size="sm" />
-        </div>
+      <div className="card mb-5 flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-[14px] font-bold">{f.title}</p>
+            <p className="truncate text-[14px] font-medium">{f.title}</p>
             <EventStatusBadge status={f.status} />
           </div>
           <p className="mt-1 text-[12px] muted">{fmtDate(f.start_at)} · {f.venue}</p>
@@ -426,7 +447,7 @@ export function EditEvent() {
         </div>
 
         {err && (
-          <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[13px] font-medium text-danger-700">
+          <p role="alert" className="notice notice-danger mt-4">
             <Icon name="alert" size={15} className="mt-0.5 shrink-0" /> {err}
           </p>
         )}
@@ -514,12 +535,12 @@ export function Participants() {
       key: 'name', header: 'Participant',
       render: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-semibold">{r.user_name ?? '—'}</p>
+          <p className="truncate font-medium">{r.user_name ?? '—'}</p>
           <p className="truncate text-[12px] muted">{r.user_email ?? ''}</p>
         </div>
       ),
     },
-    { key: 'ticket', header: 'Ticket', hideBelow: 'sm', render: (r) => <code className="font-mono text-[11.5px]">{r.ticket_code ?? '—'}</code> },
+    { key: 'ticket', header: 'Ticket', hideBelow: 'sm', render: (r) => <code className="figure text-[11.5px]">{r.ticket_code ?? '—'}</code> },
     { key: 'registered', header: 'Registered', hideBelow: 'md', render: (r) => <span className="text-[12px]">{fmtDate(r.created_at)}</span> },
     {
       key: 'state', header: 'Check-in',
@@ -528,7 +549,7 @@ export function Participants() {
     {
       key: 'action', header: 'Action',
       render: (r) => (r.status === 'confirmed'
-        ? <button className="text-[12px] font-semibold text-danger-700 hover:underline" onClick={() => markNoShow(r.id)} disabled={busy}>Mark no-show</button>
+        ? <button className="text-[12px] font-medium text-danger-700 hover:underline" onClick={() => markNoShow(r.id)} disabled={busy}>Mark no-show</button>
         : <span className="text-[12px] muted">—</span>),
     },
   ]
@@ -542,16 +563,15 @@ export function Participants() {
   return (
     <div>
       <PageHeader
-        eyebrow={event ? event.title : 'Organizer'}
         title="Participants & waitlist"
-        description={event ? `${fmtDate(event.start_at)} · ${event.venue} · capacity ${event.capacity}` : undefined}
+        description={event ? `${event.title} · ${fmtDate(event.start_at)} · ${event.venue} · capacity ${event.capacity}` : undefined}
         actions={<Link to={`/organizer/events/${id}/edit`} className="btn-secondary btn-sm">Edit event</Link>}
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {(['confirmed', 'waitlisted', 'attended'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`chip ${tab === t ? 'chip-active' : ''}`} aria-pressed={tab === t}>
-            {t.charAt(0).toUpperCase() + t.slice(1)} <span className="tabular-nums opacity-60">{counts[t]}</span>
+            {t.charAt(0).toUpperCase() + t.slice(1)} <span className="figure text-[11px] opacity-60">{counts[t]}</span>
           </button>
         ))}
         <div className="ml-auto flex flex-wrap gap-2">
@@ -581,11 +601,11 @@ export function Participants() {
       </div>
 
       {msg && (
-        <p role="status" className="mt-4 rounded-xl border border-line bg-surface px-3.5 py-3 text-[12.5px] font-medium text-ink-700">{msg}</p>
+        <p role="status" className="notice mt-4 text-ink-700">{msg}</p>
       )}
 
       <form onSubmit={announce} className="card mt-6 p-5 sm:p-6">
-        <h2 className="text-[15px] font-bold">Send announcement</h2>
+        <h2 className="text-[15px] font-medium">Send announcement</h2>
         <p className="mt-0.5 text-[12.5px] muted">Every registered student is notified in-app immediately.</p>
         <div className="mt-4 space-y-4">
           <FormField label="Title" htmlFor="at">
@@ -596,7 +616,7 @@ export function Participants() {
           </FormField>
         </div>
         {error && (
-          <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[13px] font-medium text-danger-700">
+          <p role="alert" className="notice notice-danger mt-3">
             <Icon name="alert" size={15} className="mt-0.5 shrink-0" /> {error}
           </p>
         )}
@@ -656,7 +676,6 @@ export function Announcements() {
   return (
     <div className="max-w-[860px]">
       <PageHeader
-        eyebrow="Organizer"
         title="Announcements"
         description="Broadcast updates to everyone registered for an event. Notifications are delivered live."
       />
@@ -681,7 +700,7 @@ export function Announcements() {
                 <textarea id="ann-message" className="input" required rows={3} placeholder="What changed, and what students must do." value={message} onChange={(e) => setMessage(e.target.value)} />
               </FormField>
               {err && (
-                <p role="alert" className="flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[13px] font-medium text-danger-700">
+                <p role="alert" className="notice notice-danger">
                   <Icon name="alert" size={15} className="mt-0.5 shrink-0" /> {err}
                 </p>
               )}
@@ -696,7 +715,7 @@ export function Announcements() {
             <ol className="card divide-y divide-line overflow-hidden">
               {items.map((a) => (
                 <li key={a.id} className="p-4">
-                  <p className="text-[13.5px] font-semibold">{a.title}</p>
+                  <p className="text-[13.5px] font-medium">{a.title}</p>
                   <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed muted">{a.message}</p>
                   <time className="mt-1.5 block text-[11.5px] muted" dateTime={a.created_at}>{fmtDate(a.created_at)}</time>
                 </li>
@@ -764,7 +783,6 @@ export function Scanner() {
   return (
     <div className="max-w-[900px]">
       <PageHeader
-        eyebrow="Organizer"
         title="QR scanner"
         description="Scan a student’s ticket or type the code. Each ticket admits exactly once."
       />
@@ -784,11 +802,11 @@ export function Scanner() {
             </p>
           )}
 
-          <div className="relative mt-4 overflow-hidden rounded-xl border border-line bg-canvas">
+          <div className="relative mt-4 overflow-hidden rounded-md border border-line bg-sunk">
             <div id="qr-reader" className={scanning ? 'w-full' : 'h-0'} />
             {!scanning && (
               <div className="flex flex-col items-center justify-center gap-2.5 px-6 py-10 text-center">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl border border-dashed border-line-strong bg-surface text-ink-400">
+                <span className="grid h-12 w-12 place-items-center rounded border border-dashed border-line-strong bg-surface text-ink-400">
                   <Icon name="scan" size={22} />
                 </span>
                 <p className="text-[12.5px] font-medium text-ink-700">Camera preview appears here</p>
@@ -807,7 +825,7 @@ export function Scanner() {
 
         <div className="space-y-5">
           <div className="card p-5">
-            <h2 className="text-[14px] font-bold">Manual code entry</h2>
+            <h2 className="text-[14px] font-medium">Manual code entry</h2>
             <p className="mt-0.5 text-[12px] muted">Fallback for cracked screens, bad light or no camera.</p>
             <form
               className="mt-3 flex flex-col gap-2 sm:flex-row"
@@ -815,7 +833,7 @@ export function Scanner() {
             >
               <label className="sr-only" htmlFor="code">Ticket code</label>
               <input
-                id="code" className="input font-mono uppercase" placeholder="CF-XXXXXX" value={code}
+                id="code" className="input figure uppercase" placeholder="CF-XXXXXXXXXXXX" value={code}
                 onChange={(e) => setCode(e.target.value)}
               />
               <button className="btn-secondary" disabled={busy}>{busy ? 'Checking…' : 'Verify'}</button>
@@ -825,30 +843,23 @@ export function Scanner() {
           {state.message && (
             <div
               role="status"
-              className={`flex items-start gap-3 rounded-2xl border px-4 py-4 ${
-                state.tone === 'success'
-                  ? 'border-success-600/30 bg-success-50'
-                  : state.tone === 'danger'
-                    ? 'border-danger-600/30 bg-danger-50'
-                    : 'border-line bg-surface'
+              className={`card flex flex-col gap-3 border-l-2 p-4 sm:flex-row sm:items-center ${
+                state.tone === 'success' ? 'border-l-success-600' : state.tone === 'danger' ? 'border-l-danger-600' : 'border-l-ink-400'
               }`}
             >
-              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-white ${state.tone === 'success' ? 'bg-success-600' : 'bg-danger-600'}`}>
-                <Icon name={state.tone === 'success' ? 'check' : 'alert'} size={17} />
-              </span>
-              <div>
-                <p className={`text-[13px] font-bold ${state.tone === 'success' ? 'text-success-700' : 'text-danger-700'}`}>
-                  {state.tone === 'success' ? 'Attendance recorded' : 'Check-in failed'}
+              {state.tone === 'success' && <span className="stamp stamp-admitted">Admitted</span>}
+              {state.tone === 'danger' && <span className="stamp stamp-refused">Refused</span>}
+              <div className="min-w-0">
+                <p className="text-[13px] font-medium">
+                  {state.tone === 'success' ? 'Attendance written to the register' : state.tone === 'danger' ? 'Check-in refused' : 'Result'}
                 </p>
-                <p className={`mt-0.5 text-[12.5px] leading-relaxed ${state.tone === 'success' ? 'text-success-700/85' : 'text-danger-700/85'}`}>
-                  {state.message}
-                </p>
+                <p className="mt-0.5 text-[12.5px] leading-relaxed text-ink-700">{state.message}</p>
               </div>
             </div>
           )}
 
           <div className="card p-5">
-            <h2 className="text-[14px] font-bold">Rules at the desk</h2>
+            <h2 className="text-[14px] font-medium">Rules at the desk</h2>
             <ul className="mt-2.5 space-y-2">
               {[
                 'Only this event’s organizer or an admin can check tickets in.',

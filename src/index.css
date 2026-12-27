@@ -1,49 +1,67 @@
 @import "tailwindcss";
 
 /* ============================================================
-   CampusFlow design tokens
+   CampusFlow — paper and ink
+
+   Direction: the campus registry office. Warm paper stock, ink
+   text, ruled hairlines, one rubber-stamp accent. The chrome stays
+   quiet; colour is reserved for the two moments that matter, the
+   ticket stub and the check-in stamp.
+
+   Name mapping kept from the earlier palette so the app keeps
+   compiling: canvas = paper, surface = card stock, navy-* = night
+   (the sidebar), brand-* = the stamp accent, success/warning/danger
+   = toned-down moss / ochre / brick.
    ============================================================ */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  /* System families only: nothing is downloaded, so the type is the
+     same offline and in a preview iframe. */
+  --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, ui-serif, serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-canvas: #f6f8fc;
-  --color-surface: #ffffff;
+  --color-canvas: #f2efe7;      /* page */
+  --color-surface: #fbfaf5;     /* cards */
+  --color-raised: #e9e4d8;      /* inputs, active rows */
+  --color-sunk: #ece7db;        /* wells, table headers */
+  --color-paper-2: #f6f3ec;
 
-  --color-navy-950: #0b1428;
-  --color-navy-900: #101b35;
-  --color-navy-800: #192747;
-  --color-navy-700: #23345c;
+  /* night = the sidebar and dark panels */
+  --color-navy-950: #14110e;
+  --color-navy-900: #1b1815;
+  --color-navy-800: #241f1a;
+  --color-navy-700: #322b24;
 
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-500: #5a78f0;
-  --color-brand-600: #4263eb;
-  --color-brand-700: #3451d1;
-  --color-brand-800: #2b41a8;
+  /* brand = the stamp pad. Office stamps are blue-violet, and keeping the accent
+     away from red leaves red free to mean one thing: destructive. */
+  --color-brand-50: #e8eaf1;
+  --color-brand-100: #d6dae7;
+  --color-brand-200: #b4bcd1;
+  --color-brand-500: #4a597c;
+  --color-brand-600: #3b4a6b;
+  --color-brand-700: #2f3a55;
+  --color-brand-800: #252e43;
 
-  --color-ink-900: #172033;
-  --color-ink-700: #3b4661;
-  --color-ink-500: #68738a;
-  --color-ink-400: #8b95a9;
+  --color-ink-900: #1e1a15;
+  --color-ink-700: #453d33;
+  --color-ink-500: #6c6459;
+  --color-ink-400: #857c70;
 
-  --color-line: #e7ebf2;
-  --color-line-strong: #d6dce8;
+  --color-line: #ddd6c7;
+  --color-line-strong: #c8bfab;
 
-  --color-success-50: #e9f8f1;
-  --color-success-600: #16a36a;
-  --color-success-700: #0f7d51;
-  --color-warning-50: #fdf6e7;
-  --color-warning-600: #e6a23c;
-  --color-warning-700: #a9752a;
-  --color-danger-50: #fdecec;
-  --color-danger-600: #dc4c4c;
-  --color-danger-700: #b33636;
+  --color-success-50: #e6efe8;
+  --color-success-600: #2f6b4f;
+  --color-success-700: #275a42;
+  --color-warning-50: #f3ecda;
+  --color-warning-600: #8a6516;
+  --color-warning-700: #72530f;
+  --color-danger-50: #f4e3df;
+  --color-danger-600: #9a2f22;
+  --color-danger-700: #7d2519;
 
-  --radius-card: 16px;
-  --shadow-card: 0 1px 2px rgba(16, 27, 53, 0.04), 0 8px 24px -12px rgba(16, 27, 53, 0.12);
-  --shadow-pop: 0 12px 32px -8px rgba(16, 27, 53, 0.22);
+  --shadow-card: 0 1px 2px rgba(30, 26, 21, 0.04);
+  --shadow-pop: 0 8px 24px rgba(30, 26, 21, 0.08);
 }
 
 @layer base {
@@ -52,156 +70,303 @@
     background-color: var(--color-canvas);
     color: var(--color-ink-900);
     font-family: var(--font-sans);
-    font-feature-settings: "cv11", "ss01";
+    font-size: 14px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, h4 { color: var(--color-ink-900); letter-spacing: -0.015em; }
+  /* Headings carry the editorial voice: serif, weight 500, no tracking games. */
+  h1, h2 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--color-ink-900);
+  }
+  h3, h4 {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  ::selection { background: var(--color-brand-100); }
   :focus-visible {
     outline: 2px solid var(--color-brand-600);
     outline-offset: 2px;
-    border-radius: 8px;
+    border-radius: 6px;
   }
-  ::selection { background: var(--color-brand-100); }
 }
 
 @layer components {
   /* ---------- surfaces ---------- */
   .card {
-    @apply bg-surface border border-line rounded-2xl;
-    box-shadow: var(--shadow-card);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
   }
-  .card-flat { @apply bg-surface border border-line rounded-2xl; }
-  .card-hover { @apply transition duration-200; }
-  .card-hover:hover { box-shadow: var(--shadow-pop); border-color: var(--color-line-strong); transform: translateY(-2px); }
+  .card-flat { background-color: var(--color-surface); border: 1px solid var(--color-line); border-radius: 12px; }
+  /* Hover is a surface step and a darker hairline. Nothing moves. */
+  .card-hover { transition: background-color 140ms ease, border-color 140ms ease; }
+  .card-hover:hover { background-color: var(--color-paper-2); border-color: var(--color-line-strong); }
+  .panel {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .well { background-color: var(--color-sunk); border-radius: 8px; }
 
-  .panel { @apply bg-surface border border-line rounded-2xl p-5; }
   .muted { color: var(--color-ink-500); }
-  .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.14em];
-    color: var(--color-brand-700);
+
+  /* Sentence case, no wide tracking: it is a label, not a shout. */
+  .meta {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-ink-500);
   }
+  .figure {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+  .display {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .rule { border-top: 1px solid var(--color-line); }
 
   /* ---------- buttons ---------- */
-  /* Shared base is plain CSS: Tailwind 4 cannot @apply a custom component class. */
-  .btn,
-  .btn-primary,
-  .btn-secondary,
-  .btn-ghost,
-  .btn-danger,
-  .btn-success {
+  .btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-success {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    border-radius: 0.75rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1.25rem;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    gap: 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
     white-space: nowrap;
     cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
-  .btn:disabled,
-  .btn-primary:disabled,
-  .btn-secondary:disabled,
-  .btn-ghost:disabled,
-  .btn-danger:disabled,
-  .btn-success:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
+  .btn:disabled, .btn-secondary:disabled, .btn-ghost:disabled,
+  .btn-danger:disabled, .btn-success:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* A disabled primary keeps its shape but drops to paper, so it reads unavailable
+     rather than like a filled button nobody can press. */
+  .btn-primary:disabled {
+    background-color: var(--color-raised);
+    color: var(--color-ink-400);
     box-shadow: none;
+    cursor: not-allowed;
   }
-  .btn-primary { background-color: var(--color-brand-600); color: #fff; padding: 0.625rem 1rem; box-shadow: 0 1px 2px rgba(16, 27, 53, 0.12); }
-  .btn-primary:hover:not(:disabled) { background-color: var(--color-brand-700); }
-  .btn-secondary { background-color: var(--color-surface); color: var(--color-ink-900); padding: 0.625rem 1rem; border: 1px solid var(--color-line-strong); }
-  .btn-secondary:hover:not(:disabled) { background-color: var(--color-canvas); }
-  .btn-ghost { color: var(--color-ink-700); padding: 0.5rem 0.75rem; }
-  .btn-ghost:hover:not(:disabled) { background-color: var(--color-brand-50); color: var(--color-brand-700); }
-  .btn-danger { background-color: var(--color-danger-600); color: #fff; padding: 0.625rem 1rem; }
-  .btn-danger:hover:not(:disabled) { background-color: var(--color-danger-700); }
-  .btn-success { background-color: var(--color-success-600); color: #fff; padding: 0.625rem 1rem; }
-  .btn-success:hover:not(:disabled) { background-color: var(--color-success-700); }
-  .btn-sm { padding: 0.375rem 0.75rem; font-size: 0.75rem; line-height: 1rem; border-radius: 0.5rem; }
-  .btn-lg { padding: 0.75rem 1.25rem; font-size: 0.9375rem; }
+  /* Primary is ink on paper, not a coloured slab. The stamp keeps its rarity. */
+  .btn-primary { background-color: var(--color-ink-900); color: var(--color-surface); padding: 9px 16px; }
+  .btn-primary:hover:not(:disabled) { background-color: var(--color-ink-700); }
+  .btn-primary:active:not(:disabled) { transform: scale(0.99); }
+  .btn-secondary { background-color: var(--color-surface); color: var(--color-ink-900); padding: 8px 15px; border: 1px solid var(--color-line-strong); }
+  .btn-secondary:hover:not(:disabled) { background-color: var(--color-paper-2); border-color: var(--color-ink-400); }
+  .btn-ghost { color: var(--color-ink-700); padding: 6px 10px; }
+  .btn-ghost:hover:not(:disabled) { background-color: var(--color-raised); color: var(--color-ink-900); }
+  .btn-danger { background-color: var(--color-surface); color: var(--color-danger-600); padding: 8px 15px; border: 1px solid var(--color-danger-600); }
+  .btn-danger:hover:not(:disabled) { background-color: var(--color-danger-50); }
+  .btn-success { background-color: var(--color-success-600); color: #fbfaf5; padding: 8px 15px; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; line-height: 16px; border-radius: 6px; }
+  .btn-lg { padding: 12px 20px; font-size: 14px; }
+  .link { color: var(--color-brand-700); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+  .link:hover { color: var(--color-brand-800); }
 
   /* ---------- forms ---------- */
-  .label { @apply block text-[13px] font-semibold mb-1.5; color: var(--color-ink-700); }
+  .label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--color-ink-700); }
   .input {
-    @apply w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink-900
-           placeholder:text-ink-400 transition;
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--color-line-strong);
+    background-color: #ffffff;
+    padding: 9px 12px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--color-ink-900);
+    transition: border-color 140ms ease, box-shadow 140ms ease;
   }
-  .input:focus { border-color: var(--color-brand-600); box-shadow: 0 0 0 3px var(--color-brand-50); outline: none; }
-  .input:disabled { background-color: var(--color-canvas); color: var(--color-ink-400); }
+  .input::placeholder { color: var(--color-ink-400); }
+  .input:focus {
+    outline: none;
+    border-color: var(--color-brand-600);
+    box-shadow: 0 0 0 3px rgba(176, 64, 47, 0.14);
+  }
+  .input:disabled { background-color: var(--color-sunk); color: var(--color-ink-500); }
   .input-error { border-color: var(--color-danger-600); }
-  .hint { @apply text-xs mt-1.5; color: var(--color-ink-500); }
-  .field-error { @apply text-xs mt-1.5 font-medium; color: var(--color-danger-700); }
+  .hint { font-size: 12px; line-height: 16px; margin-top: 6px; color: var(--color-ink-500); }
+  .field-error { font-size: 12px; line-height: 16px; margin-top: 6px; color: var(--color-danger-600); }
 
-  /* ---------- badges ---------- */
+  /* ---------- status: a dot and a word, never a glowing pill ---------- */
   .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    white-space: nowrap;
   }
+  .badge-dot { width: 6px; height: 6px; border-radius: 999px; flex: none; }
+
+  /* ---------- filters ---------- */
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5
-           text-[13px] font-medium text-ink-700 transition;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 6px;
+    border: 1px solid var(--color-line);
+    background-color: transparent;
+    padding: 5px 9px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-ink-700);
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    cursor: pointer;
   }
-  .chip:hover { border-color: var(--color-line-strong); background-color: var(--color-canvas); }
-  .chip-active {
-    background-color: var(--color-navy-900);
-    border-color: var(--color-navy-900);
-    color: #fff;
-  }
-  .chip-active:hover { background-color: var(--color-navy-800); }
+  .chip:hover { background-color: var(--color-surface); border-color: var(--color-line-strong); }
+  .chip-active { background-color: var(--color-ink-900); border-color: var(--color-ink-900); color: var(--color-surface); }
+  .chip-active:hover { background-color: var(--color-ink-700); border-color: var(--color-ink-700); }
 
-  /* ---------- nav ---------- */
+  /* ---------- navigation ---------- */
   .side-link {
-    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition;
-    color: rgba(255, 255, 255, 0.72);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 13px;
+    line-height: 20px;
+    color: rgba(251, 250, 245, 0.66);
+    transition: background-color 140ms ease, color 140ms ease;
   }
-  .side-link:hover { background-color: rgba(255, 255, 255, 0.07); color: #fff; }
-  .side-link-active { background-color: rgba(66, 99, 235, 0.18); color: #fff; box-shadow: inset 2px 0 0 var(--color-brand-500); }
-  .top-link { @apply rounded-lg px-3 py-2 text-sm font-medium transition; color: var(--color-ink-700); }
-  .top-link:hover { background-color: var(--color-brand-50); color: var(--color-brand-700); }
+  .side-link:hover { background-color: rgba(251, 250, 245, 0.06); color: var(--color-surface); }
+  /* Active row: a surface step plus the stamp's one mark on the left edge. */
+  .side-link-active {
+    background-color: rgba(251, 250, 245, 0.09);
+    color: var(--color-surface);
+    box-shadow: inset 2px 0 0 var(--color-brand-500);
+  }
+  .top-link {
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    color: var(--color-ink-700);
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .top-link:hover { background-color: var(--color-raised); color: var(--color-ink-900); }
 
-  /* ---------- table ---------- */
-  .data-table { @apply w-full text-sm; }
+  /* ---------- tables ---------- */
+  .data-table { width: 100%; font-size: 13px; border-collapse: collapse; }
   .data-table thead th {
-    @apply text-left text-[11px] font-semibold uppercase tracking-wider px-4 py-3;
+    text-align: left;
+    font-weight: 500;
+    font-size: 12px;
     color: var(--color-ink-500);
+    padding: 8px 16px;
+    background-color: var(--color-sunk);
     border-bottom: 1px solid var(--color-line);
   }
-  .data-table tbody td { @apply px-4 py-3 align-middle; border-bottom: 1px solid var(--color-line); }
+  .data-table tbody td { padding: 10px 16px; vertical-align: middle; border-bottom: 1px solid var(--color-line); }
   .data-table tbody tr:last-child td { border-bottom: 0; }
-  .data-table tbody tr:hover { background-color: #fafbfe; }
+  .data-table tbody tr:hover { background-color: var(--color-paper-2); }
 
-  /* ---------- misc ---------- */
-  .skeleton { @apply rounded-xl; background: linear-gradient(90deg, #eef1f7 25%, #e6eaf3 37%, #eef1f7 63%); background-size: 400% 100%; animation: cf-shimmer 1.4s ease infinite; }
-  .divider { @apply border-t border-line; }
+  /* ---------- signature: the stamp ---------- */
+  /* One shape, used only where attendance is actually decided. */
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    transform: rotate(-2.5deg);
+    opacity: 0.9;
+  }
+  .stamp-admitted { color: var(--color-success-600); }
+  .stamp-refused { color: var(--color-danger-600); }
+
+  /* ---------- ticket stub ---------- */
+  .stub { position: relative; }
+  .stub::before, .stub::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--color-canvas);
+    border: 1px solid var(--color-line);
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .stub::before { left: -9px; }
+  .stub::after { right: -9px; }
+  .perforation { border-top: 1px dashed var(--color-line-strong); }
+
+  /* ---------- ledger bar: real occupancy, thin, neutral ---------- */
+  .ledger { height: 3px; width: 100%; background-color: var(--color-raised); border-radius: 999px; overflow: hidden; }
+  .ledger-fill { height: 100%; background-color: var(--color-ink-400); border-radius: 999px; }
+  .ledger-fill-full { background-color: var(--color-brand-600); }
+
+
+  /* ---------- notices: a note clipped to the page, not a coloured card ---------- */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    border: 1px solid var(--color-line);
+    border-left-width: 2px;
+    border-radius: 6px;
+    background-color: var(--color-surface);
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--color-ink-700);
+  }
+  .notice-danger { border-left-color: var(--color-danger-600); color: var(--color-danger-700); }
+  .notice-success { border-left-color: var(--color-success-600); color: var(--color-success-700); }
+  .notice-warning { border-left-color: var(--color-warning-600); color: var(--color-warning-700); }
+
+  /* ---------- ruled block used for quiet asides ---------- */
+  .well {
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    background-color: var(--color-surface);
+  }
+
+  .skeleton { border-radius: 6px; background-color: var(--color-sunk); }
   .scroll-area { scrollbar-width: thin; }
 }
 
-@keyframes cf-shimmer {
-  0% { background-position: 100% 50%; }
-  100% { background-position: 0 50%; }
-}
-
+/* One entrance, one curve. */
 @keyframes cf-rise {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-rise { animation: cf-rise 240ms ease-out both; }
+.rise { animation: cf-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 .skip-link {
-  @apply absolute rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white;
-  left: 1rem; top: -4rem; z-index: 100; transition: top 120ms ease;
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--color-ink-900);
+  color: var(--color-surface);
+  padding: 8px 14px;
+  border-radius: 0 0 8px 0;
+  font-size: 13px;
 }
-.skip-link:focus { top: 1rem; }
+.skip-link:focus { left: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.001ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
-  .skeleton { animation: none !important; }
 }

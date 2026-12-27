@@ -45,8 +45,8 @@ export default function ResetPassword() {
   if (done) {
     return (
       <AuthShell title="Password updated" subtitle="Your new password is active. Taking you to your dashboard…">
-        <div className="flex items-center gap-3 rounded-xl border border-success-600/25 bg-success-50 px-4 py-3.5">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-success-600 text-white">
+        <div className="flex items-center gap-3 border-l-2 border-l-success-600 pl-3">
+          <span className="hidden">
             <Icon name="check" size={17} />
           </span>
           <p className="text-[13px] font-medium text-success-700">You can now use the new password to sign in.</p>
@@ -88,7 +88,7 @@ export default function ResetPassword() {
           error={confirm.length > 0 && confirm !== password ? 'The two passwords do not match.' : undefined}
         />
         {err && (
-          <p role="alert" className="flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[13px] font-medium text-danger-700">
+          <p role="alert" className="notice notice-danger">
             <Icon name="alert" size={15} className="mt-0.5 shrink-0" /> {err}
           </p>
         )}

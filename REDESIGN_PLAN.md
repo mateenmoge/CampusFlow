@@ -28,11 +28,13 @@ error boundaries, `/healthz`, backup + verification scripts.
 
 ## Phases 2–7 — what I'm building
 
-- **Design tokens** in `index.css`: canvas `#F6F8FC`, navy `#101B35`/`#192747`, brand `#4263EB`/`#3451D1`,
-  brand-50 `#EEF2FF`, ink `#172033`/`#68738A`, line `#E7EBF2`, success/warning/danger.
+- **Design tokens** in `index.css` (final, after the unslop pass — see `REDESIGN_REPORT.md` §0):
+  canvas `#F2EFE7`, surface `#FBFAF5`, night sidebar `#1B1815`, stamp accent `#3B4A6B`,
+  ink `#1E1A15`/`#453D33`/`#6C6459`, hairline `#DDD6C7`, toned moss / ochre / brick for status.
 - **UI kit**: Icon, Button, Badge (+Event/Registration status), PageHeader, StatCard, EmptyState,
   FormField/PasswordField, DataTable (table → cards on mobile), Modal + ConfirmDialog, SearchBar,
-  FilterDropdown, QRCodeDisplay, EventCover, Skeleton, Toast (restyled).
+  FilterDropdown, QRCodeDisplay, Skeleton, Toast (restyled). `EventCover` was deleted in the unslop
+  pass; events are shown as register entries instead of gradient covers.
 - **Shells**: `AppShell` (sidebar + topbar + mobile drawer) for signed-in users, `PublicShell`
   (marketing header/footer) for guests, switched by one `AppLayout`.
 - **Pages**: landing, all auth, student (6), organizer (6), admin (4 + organizer directory).
@@ -63,8 +65,7 @@ event counts).
 | `src/components/ui/Modal.tsx` | `Modal` + `ConfirmDialog` (Escape, scroll lock, focus restore) |
 | `src/components/ui/SearchBar.tsx` | `SearchBar`, `FilterDropdown` |
 | `src/components/ui/QRCodeDisplay.tsx` | ticket QR wrapper (keeps `qrcode.react`) |
-| `src/components/EventCover.tsx` | deterministic category cover (no stock photos) |
-| `src/components/EventCard.tsx` | rewritten domain card with live seat bar |
+| `src/components/EventCard.tsx` | register entry: mono date leaf, category, venue, seats left |
 | `src/components/AppShell.tsx` | sidebar (role-aware groups), topbar, mobile drawer, unread badge |
 | `src/components/PublicShell.tsx` | marketing header/footer + content padding for non-landing routes |
 | `src/components/AuthShell.tsx` | two-column auth surface |

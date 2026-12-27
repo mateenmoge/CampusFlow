@@ -3,23 +3,37 @@ import type { EventStatus, RegistrationStatus } from '../../lib/types'
 
 type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger'
 
-const toneClass: Record<Tone, string> = {
-  neutral: 'bg-canvas text-ink-700 border border-line',
-  brand: 'bg-brand-50 text-brand-700',
-  success: 'bg-success-50 text-success-700',
-  warning: 'bg-warning-50 text-warning-700',
-  danger: 'bg-danger-50 text-danger-700',
+const dotClass: Record<Tone, string> = {
+  neutral: 'bg-ink-400',
+  brand: 'bg-brand-600',
+  success: 'bg-success-600',
+  warning: 'bg-warning-600',
+  danger: 'bg-danger-600',
 }
 
+const textClass: Record<Tone, string> = {
+  neutral: 'text-ink-500',
+  brand: 'text-brand-700',
+  success: 'text-success-700',
+  warning: 'text-warning-700',
+  danger: 'text-danger-600',
+}
+
+/** Status is a dot and a word. No tinted pill, no fill to compete with the content. */
 export default function Badge({ tone = 'neutral', children, className = '' }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={`badge ${toneClass[tone]} ${className}`}>{children}</span>
+  return (
+    <span className={`badge ${textClass[tone]} ${className}`}>
+      <span className={`badge-dot ${dotClass[tone]}`} aria-hidden="true" />
+      {children}
+    </span>
+  )
 }
 
 const eventTone: Record<EventStatus, Tone> = {
   draft: 'neutral',
   published: 'success',
   cancelled: 'danger',
-  completed: 'brand',
+  completed: 'neutral',
 }
 const eventLabel: Record<EventStatus, string> = {
   draft: 'Draft',
@@ -51,7 +65,7 @@ export function RegistrationStatusBadge({ status }: { status: RegistrationStatus
   return <Badge tone={regTone[status]}>{regLabel[status] ?? status}</Badge>
 }
 
-const roleTone: Record<string, Tone> = { admin: 'danger', organizer: 'brand', student: 'neutral' }
+const roleTone: Record<string, Tone> = { admin: 'brand', organizer: 'neutral', student: 'neutral' }
 export function RoleBadge({ role }: { role: string }) {
   return <Badge tone={roleTone[role] ?? 'neutral'}>{role.charAt(0).toUpperCase() + role.slice(1)}</Badge>
 }

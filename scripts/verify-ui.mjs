@@ -113,9 +113,10 @@ async function logout() {
 try {
   /* 1. public surfaces */
   await page.goto(BASE, { waitUntil: 'networkidle' })
-  check('landing hero renders', await page.getByRole('heading', { name: /Your Campus\. Every Event\./i }).isVisible())
-  const featured = await page.locator('article').count()
-  check('featured events render from real data', featured > 0, `${featured} cards`)
+  check('landing hero renders', await page.getByRole('heading', { name: /Your campus\. Every event\./i }).isVisible())
+  // The register is a ruled list of links to real events, built from the published rows.
+  const registerRows = await page.locator('a[href^="/events/"]').count()
+  check('the register lists published events', registerRows > 0, `${registerRows} rows`)
 
   await page.goto(`${BASE}/explore`, { waitUntil: 'networkidle' })
   await page.getByRole('button', { name: 'Technical', exact: true }).click()
@@ -128,7 +129,7 @@ try {
   check('signed-in shell shows the sidebar', await page.getByRole('navigation', { name: 'Main navigation' }).isVisible())
 
   await page.goto(`${BASE}/events/${checkinEvent.id}`, { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: /Register now|Join waitlist/ }).click()
+  await page.getByRole('button', { name: /^Register$|Join the waitlist/ }).click()
   // The page re-fetches after registering, so poll the rendered text instead of the
   // first [role="status"] node (the loading skeleton is one too).
   // The temporary event has 5 free seats, so this must be a confirmed registration.
@@ -157,8 +158,8 @@ try {
   await page.fill('#code', code)
   await page.getByRole('button', { name: 'Verify' }).click()
   scanState = await waitForText(/Ticket already used/)
-  check('reused ticket is rejected', /Check-in failed/i.test(scanState) && /already/i.test(scanState),
-    (scanState.match(/Check-in failed[^\n]*|Ticket already used[^\n]*/g) ?? []).join(' / ').slice(0, 90))
+  check('reused ticket is rejected', /Check-in refused/i.test(scanState) && /already/i.test(scanState),
+    (scanState.match(/Check-in refused[^\n]*|Ticket already used[^\n]*/g) ?? []).join(' / ').slice(0, 90))
 
   /* 4. organizer participants list reflects the check-in */
   await page.goto(`${BASE}/organizer/events/${checkinEvent.id}/participants`, { waitUntil: 'networkidle' })
@@ -170,7 +171,7 @@ try {
   await logout()
   await login('student@demo.test')
   await page.goto(`${BASE}/events/${cancelEvent.id}`, { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: /Register now|Join waitlist/ }).click()
+  await page.getByRole('button', { name: /^Register$|Join the waitlist/ }).click()
   await page.waitForTimeout(1800)
   await page.goto(`${BASE}/my-registrations`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
@@ -178,7 +179,7 @@ try {
   await cancelRow.getByRole('button', { name: 'Cancel' }).click()
   const dialogVisible = await page.getByRole('dialog').isVisible()
   check('cancellation asks for confirmation first', dialogVisible)
-  await page.getByRole('button', { name: /Yes, cancel registration/ }).click()
+  await page.getByRole('button', { name: /Cancel registration/ }).click()
   // Wait for the dialog to close first, otherwise its "cannot be undone" copy matches the poll.
   await page.getByRole('dialog').waitFor({ state: 'hidden', timeout: 15000 })
   const toastText = await waitForText(/Registration cancelled|Cannot|not found/i)

@@ -58,12 +58,12 @@ export default function DataTable<T extends { id?: string }>({
       </div>
 
       {/* mobile */}
-      <ul className="md:hidden divide-y divide-line">
+      <ul className="divide-y divide-line md:hidden">
         {rows.map((row, i) => (
-          <li key={rowKey ? rowKey(row, i) : (row.id ?? i)} className="p-4 space-y-2">
+          <li key={rowKey ? rowKey(row, i) : (row.id ?? i)} className="space-y-1.5 px-4 py-3">
             {columns.map((c) => (
               <div key={c.key} className="flex items-start justify-between gap-3">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-500 pt-0.5">{c.header}</span>
+                <span className="text-[11.5px] text-ink-500 pt-0.5">{c.header}</span>
                 <span className="text-sm text-right min-w-0 break-words">{c.render(row)}</span>
               </div>
             ))}

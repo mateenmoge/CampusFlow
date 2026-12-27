@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import EventCard from '../components/EventCard'
 import { CATEGORIES, attachSeatCounts, isUpcoming, type EventRow } from '../lib/types'
 import { CardGridSkeleton } from '../components/Skeleton'
 import ErrorState from '../components/ErrorState'
 import { fetchWithRetry } from '../lib/retry'
-import { PageHeader, EmptyState } from '../components/ui/Cards'
-import { SearchBar } from '../components/ui/SearchBar'
+import { PageHeader } from '../components/ui/Cards'
 import Icon from '../components/ui/Icon'
-import { Link } from 'react-router-dom'
 
 export default function Explore() {
   const [params, setParams] = useSearchParams()
@@ -38,9 +36,9 @@ export default function Explore() {
 
   function pickCategory(next: string) {
     setCat(next)
-    const params = new URLSearchParams()
-    if (next !== 'All') params.set('category', next)
-    setParams(params, { replace: true })
+    const nextParams = new URLSearchParams()
+    if (next !== 'All') nextParams.set('category', next)
+    setParams(nextParams, { replace: true })
   }
 
   const filtered = useMemo(() => events.filter((e) =>
@@ -55,39 +53,30 @@ export default function Explore() {
   return (
     <div>
       <PageHeader
-        eyebrow="Discover"
-        title="Explore events"
-        description="Every published event on campus, with live seat counts straight from the database."
-        actions={
-          <Link to="/organizer/create" className="btn-secondary btn-sm">
-            <Icon name="plus" size={15} /> Create event
-          </Link>
-        }
+        title="Discover events"
+        description="Every published event on the register, with the seat count the database currently holds."
+        actions={<Link to="/organizer/create" className="btn-secondary btn-sm">Create event</Link>}
       />
 
-      {/* filters */}
-      <div className="card p-4">
-        <div className="grid gap-3 md:grid-cols-[1fr_180px_170px]">
-          <SearchBar value={q} onChange={setQ} label="Search events" placeholder="Search by title, venue or description…" />
-          <div>
-            <label className="sr-only" htmlFor="filter-category">Category</label>
-            <select id="filter-category" className="input py-2.5" value={cat} onChange={(e) => pickCategory(e.target.value)}>
-              <option value="All">All categories</option>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+      <div className="mb-5 space-y-3">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <label className="sr-only" htmlFor="filter-search">Search events</label>
+            <Icon name="search" size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
+            <input
+              id="filter-search" type="search" className="input pl-9"
+              placeholder="Title, venue or description"
+              value={q} onChange={(e) => setQ(e.target.value)}
+            />
           </div>
           <div>
             <label className="sr-only" htmlFor="filter-from">From date</label>
-            <input id="filter-from" type="date" className="input py-2.5" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <input id="filter-from" type="date" className="input sm:w-[160px]" value={from} onChange={(e) => setFrom(e.target.value)} />
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => pickCategory('All')}
-            className={`chip ${cat === 'All' ? 'chip-active' : ''}`}
-            aria-pressed={cat === 'All'}
-          >
+        <div className="-mx-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-4 pb-1 scroll-area sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+          <button onClick={() => pickCategory('All')} className={`chip ${cat === 'All' ? 'chip-active' : ''}`} aria-pressed={cat === 'All'}>
             All
           </button>
           {CATEGORIES.map((c) => (
@@ -95,59 +84,49 @@ export default function Explore() {
               {c}
             </button>
           ))}
-          <div className="ml-auto flex items-center gap-3">
-            <label className="flex cursor-pointer items-center gap-1.5 text-[12px] font-medium text-ink-600">
-              <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--color-brand-600)]" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-2.5">
+          <p className="text-[12px] text-ink-500" aria-live="polite">
+            {loading ? 'Loading…' : `${filtered.length} ${filtered.length === 1 ? 'event' : 'events'}${cat !== 'All' ? ` in ${cat}` : ''}`}
+          </p>
+          <div className="flex items-center gap-4">
+            <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-ink-700">
+              <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--color-ink-900)]" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />
               Include past events
             </label>
             {hasFilters && (
               <button
-                className="text-[12px] font-semibold text-brand-700 hover:underline"
+                className="text-[12px] text-ink-500 underline underline-offset-2 hover:text-ink-900"
                 onClick={() => { setQ(''); setFrom(''); setShowPast(false); pickCategory('All') }}
               >
-                Clear all
+                Reset
               </button>
             )}
           </div>
         </div>
       </div>
 
-      <p className="mt-4 mb-3 text-[13px] muted" aria-live="polite">
-        {loading ? 'Loading events…' : `${filtered.length} ${filtered.length === 1 ? 'event' : 'events'}${cat !== 'All' ? ` in ${cat}` : ''}`}
-      </p>
-
       {loading ? (
         <CardGridSkeleton />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon="compass"
-          title="No events match your filters"
-          description={
-            !showPast
-              ? 'Try a different category or search term. Past events are hidden — include them to see the archive.'
-              : 'Try clearing the search box or choosing a different category.'
-          }
-          action={
-            <button className="btn-secondary" onClick={() => { setQ(''); setFrom(''); pickCategory('All'); setShowPast(true) }}>
-              Reset filters
-            </button>
-          }
-        />
+        <div className="card px-6 py-12 text-center">
+          <p className="display text-[17px]">Nothing matches those filters</p>
+          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed muted">
+            {showPast
+              ? 'Try a different category or clear the search.'
+              : 'Past events are hidden. Include them to see the archive.'}
+          </p>
+          <button className="btn-secondary btn-sm mt-5" onClick={() => { setQ(''); setFrom(''); pickCategory('All'); setShowPast(true) }}>
+            Reset filters
+          </button>
+        </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((e) => (
-            <EventCard
-              key={e.id}
-              event={e}
-              seats={{ confirmed: e.confirmed_count ?? 0, capacity: e.capacity }}
-              footer={
-                <Link to={`/events/${e.id}`} className="btn-secondary btn-sm w-full">
-                  View details <Icon name="arrowRight" size={14} />
-                </Link>
-              }
-            />
+            <EventCard key={e.id} event={e} seats={{ confirmed: e.confirmed_count ?? 0, capacity: e.capacity }} />
           ))}
         </div>
       )}

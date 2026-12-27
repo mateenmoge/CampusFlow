@@ -1,0 +1,71 @@
+import { lazy, Suspense, type ReactNode } from 'react'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext'
+import Layout from './components/Layout'
+import ProtectedRoute from './components/ProtectedRoute'
+import Landing from './pages/Landing'
+import { Login, Register } from './pages/Auth'
+import Explore from './pages/Explore'
+import EventDetail from './pages/EventDetail'
+
+// Heavy role pages (organizer scanner, admin tools) are split into separate chunks.
+function lazyNamed<T extends Record<string, unknown>>(loader: () => Promise<T>, name: keyof T) {
+  return lazy(async () => ({ default: (await loader())[name] as unknown as React.ComponentType }))
+}
+
+const Dashboard = lazyNamed(() => import('./pages/StudentPages'), 'Dashboard')
+const MyRegistrations = lazyNamed(() => import('./pages/StudentPages'), 'MyRegistrations')
+const MyTickets = lazyNamed(() => import('./pages/StudentPages'), 'MyTickets')
+const NotificationsPage = lazyNamed(() => import('./pages/StudentPages'), 'NotificationsPage')
+const ProfilePage = lazyNamed(() => import('./pages/StudentPages'), 'ProfilePage')
+const OrganizerDashboard = lazyNamed(() => import('./pages/OrganizerPages'), 'OrganizerDashboard')
+const CreateEvent = lazyNamed(() => import('./pages/OrganizerPages'), 'CreateEvent')
+const ManageEvents = lazyNamed(() => import('./pages/OrganizerPages'), 'ManageEvents')
+const EditEvent = lazyNamed(() => import('./pages/OrganizerPages'), 'EditEvent')
+const Participants = lazyNamed(() => import('./pages/OrganizerPages'), 'Participants')
+const Scanner = lazyNamed(() => import('./pages/OrganizerPages'), 'Scanner')
+const AdminOverview = lazyNamed(() => import('./pages/AdminPages'), 'AdminOverview')
+const UserManagement = lazyNamed(() => import('./pages/AdminPages'), 'UserManagement')
+const EventManagement = lazyNamed(() => import('./pages/AdminPages'), 'EventManagement')
+const AuditLogs = lazyNamed(() => import('./pages/AdminPages'), 'AuditLogs')
+
+function Fallback() {
+  return <div className="p-10 text-center text-slate-500">Loading…</div>
+}
+
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<Fallback />}>{children}</Suspense>
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/explore" element={<Explore />} />
+            <Route path="/events/:id" element={<EventDetail />} />
+            <Route path="/dashboard" element={<ProtectedRoute><Lazy><Dashboard /></Lazy></ProtectedRoute>} />
+            <Route path="/my-registrations" element={<ProtectedRoute><Lazy><MyRegistrations /></Lazy></ProtectedRoute>} />
+            <Route path="/my-tickets" element={<ProtectedRoute><Lazy><MyTickets /></Lazy></ProtectedRoute>} />
+            <Route path="/notifications" element={<ProtectedRoute><Lazy><NotificationsPage /></Lazy></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><Lazy><ProfilePage /></Lazy></ProtectedRoute>} />
+            <Route path="/organizer" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><OrganizerDashboard /></Lazy></ProtectedRoute>} />
+            <Route path="/organizer/create" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><CreateEvent /></Lazy></ProtectedRoute>} />
+            <Route path="/organizer/events" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><ManageEvents /></Lazy></ProtectedRoute>} />
+            <Route path="/organizer/events/:id/edit" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><EditEvent /></Lazy></ProtectedRoute>} />
+            <Route path="/organizer/events/:id/participants" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><Participants /></Lazy></ProtectedRoute>} />
+            <Route path="/organizer/scanner" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><Scanner /></Lazy></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute roles={['admin']}><Lazy><AdminOverview /></Lazy></ProtectedRoute>} />
+            <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><Lazy><UserManagement /></Lazy></ProtectedRoute>} />
+            <Route path="/admin/events" element={<ProtectedRoute roles={['admin']}><Lazy><EventManagement /></Lazy></ProtectedRoute>} />
+            <Route path="/admin/audit" element={<ProtectedRoute roles={['admin']}><Lazy><AuditLogs /></Lazy></ProtectedRoute>} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}

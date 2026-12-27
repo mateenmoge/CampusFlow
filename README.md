@@ -1,0 +1,58 @@
+# CampusFlow — One Campus. Every Event. Zero Registration Chaos.
+
+College event creation, registration, capacity management, waitlists, announcements and QR attendance — replacing the WhatsApp + Google Forms + spreadsheet workflow.
+
+**Theme:** Beyond the Group Chat · **Focus area:** Clubs and Events · **Hackathon:** Lambda Hackathon @ IIT Hyderabad
+
+## Problem
+Campus events run on WhatsApp groups (announcements get buried), Google Forms (no capacity logic, no waitlist, no attendance), and spreadsheets (manual seat counts, duplicate entries, last-minute chaos). Students miss updates; organizers drown in manual lists.
+
+## Solution
+One connected lifecycle: student discovers → registers (confirmed or waitlisted, atomically) → gets a QR ticket → receives announcements/notifications → organizer scans QR for one-time attendance. Cancellation auto-promotes the oldest waitlisted student. Everything is enforced in Postgres, not in the browser.
+
+## Features
+- Auth (Supabase email/password), roles: student / organizer / admin (never self-assigned)
+- Event CRUD (draft/published/cancelled/completed), discovery with search + filters
+- Transaction-safe `register_for_event` RPC with row locking — no overbooking
+- QR tickets (backend-generated `CF-…` codes), waitlist promotion on cancel
+- Announcements + in-app notifications, CSV export, attendance scanner with manual fallback
+- Admin role grants, event suspend/restore, audit logs
+
+## Stack
+React 19 + TypeScript + Vite + Tailwind CSS 4 · React Router · Supabase (Postgres, Auth, RLS, RPC) · qrcode.react · html5-qrcode · Vercel
+
+## Architecture
+See [ARCHITECTURE.md](ARCHITECTURE.md). Frontend talks only to Supabase via the publishable key + RLS. All sensitive writes go through `SECURITY DEFINER` RPC functions with a locked `search_path`.
+
+## Database
+`profiles`, `events`, `event_registrations`, `event_announcements`, `notifications`, `audit_logs` — see `supabase/migrations/001_initial.sql`.
+
+## Concurrency
+`register_for_event` locks the event row (`SELECT … FOR UPDATE`), counts confirmed+attended seats, then confirms or waitlists. Two simultaneous requests for the last seat serialize on the row lock — overbooking is impossible. `cancel_event_registration` locks, cancels, and promotes the oldest waitlisted student in the same transaction.
+
+## Security & RLS
+RLS on every table. Students manage only their own data; organizers only their own events; admins via `admin_set_role`. Direct writes to registrations/notifications/audit are denied — RPCs only. No service-role key in frontend.
+
+## Setup
+See [SETUP_FOR_BEGINNERS.md](SETUP_FOR_BEGINNERS.md) for step-by-step Supabase + Vercel instructions.
+
+```bash
+npm install
+cp .env.example .env   # fill VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY
+npm run dev
+```
+
+## Tests
+`npm run test` (unit) + manual checklist in [TESTING.md](TESTING.md).
+
+## Limitations
+In-app notifications only (no push/SMS/email configured). No payments. Single-tenant college deployment.
+
+## Future scope
+Email digests, calendar export, team-based organizer permissions, QR reprint controls.
+
+## Team contributions
+See [TEAM_TASKS.md](TEAM_TASKS.md).
+
+## AI disclosure
+This project was built with AI coding assistance (Arena.ai agent). All code is original to this team, written after the problem statement release. No pre-built hackathon projects were copied.

@@ -1,0 +1,13 @@
+-- CampusFlow seed — run AFTER creating demo accounts (see SETUP_FOR_BEGINNERS.md).
+-- Replace the placeholder UUIDs with your demo organizer's profile id.
+-- Demo events (fictional, clearly marked):
+--   1. AI and Machine Learning Workshop
+--   2. Inter-Department Debate Competition
+--   3. Robotics Innovation Challenge
+--   4. Campus Coding Competition
+--   5. Entrepreneurship Meetup
+--
+-- Example (run as postgres via SQL editor):
+-- insert into public.events (organizer_id, title, description, category, venue, start_at, end_at, registration_opens_at, registration_closes_at, capacity, status)
+-- values ('<ORGANIZER_PROFILE_ID>', 'AI and Machine Learning Workshop', 'Hands-on ML workshop with demo projects. Fictional demo event.', 'Workshop', 'Seminar Hall A', now() + interval '7 days', now() + interval '7 days 3 hours', now() - interval '1 day', now() + interval '5 days', 50, 'published');
+-- Repeat for the other 4 titles. Dates are relative so the demo never expires.

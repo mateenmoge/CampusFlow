@@ -60,6 +60,7 @@ beforeAll(async () => {
   const migration = readFileSync(resolve(__dirname, '../migrations/001_initial.sql'), 'utf8')
     .replace(/create extension if not exists pgcrypto;/i, '')
   await db.exec(migration)
+  await db.exec(readFileSync(resolve(__dirname, '../migrations/002_seat_counts.sql'), 'utf8'))
 })
 
 describe('schema', () => {
@@ -442,5 +443,44 @@ describe('announcements and no-show', () => {
     )
     const r = await rpc<{ success: boolean; message: string }>(studentA, 'mark_no_show', [reg.rows[0].id])
     expect(r.success).toBe(false)
+  })
+})
+
+describe('seat availability RPC', () => {
+  it('reports occupied and waitlisted counts for a published event', async () => {
+    const ev = await db.query<{ id: string }>(
+      `insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,
+        registration_opens_at, registration_closes_at, capacity, status)
+       values ($1,'Seat Count Event','d','Technical','Hall', now() + interval '4 days', now() + interval '4 days 1 hour',
+        now() - interval '1 day', now() + interval '3 days', 1, 'published') returning id`,
+      [organizer],
+    )
+    const eventId = ev.rows[0].id
+    await rpc(studentA, 'register_for_event', [eventId])
+    await rpc(studentB, 'register_for_event', [eventId])
+
+    const res = await as(studentC, `select * from public.event_seat_counts_for($1)`, [[eventId]])
+    const row = res.rows[0] as { occupied: number; waitlisted: number }
+    expect(row.occupied).toBe(1)
+    expect(row.waitlisted).toBe(1)
+  })
+
+  it('hides counts for a draft event the caller cannot see', async () => {
+    const ev = await db.query<{ id: string }>(
+      `insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,
+        registration_opens_at, registration_closes_at, capacity, status)
+       values ($1,'Hidden Draft','d','Technical','Hall', now() + interval '4 days', now() + interval '4 days 1 hour',
+        now() - interval '1 day', now() + interval '3 days', 10, 'draft') returning id`,
+      [organizer],
+    )
+    const res = await as(studentC, `select * from public.event_seat_counts_for($1)`, [[ev.rows[0].id]])
+    expect(res.rows.length).toBe(0)
+
+    const asOwner = await as(organizer, `select * from public.event_seat_counts_for($1)`, [[ev.rows[0].id]])
+    expect(asOwner.rows.length).toBe(1)
+  })
+
+  it('does not let clients bypass RLS through the aggregate view', async () => {
+    await expect(as(studentC, `select * from public.event_seat_counts`)).rejects.toThrow()
   })
 })

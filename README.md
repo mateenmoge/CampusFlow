@@ -21,6 +21,21 @@ One connected lifecycle: student discovers → registers (confirmed or waitliste
 ## Stack
 React 19 + TypeScript + Vite + Tailwind CSS 4 · React Router · Supabase (Postgres, Auth, RLS, RPC) · qrcode.react · html5-qrcode · Vercel
 
+## Live demo
+The app is wired to a live Supabase project (`ap-south-1`). Demo accounts (demo data only):
+
+| Role | Email | Password |
+|---|---|---|
+| Student | `student@demo.test` | `CampusFlow@2026` |
+| Student | `student2@demo.test` | `CampusFlow@2026` |
+| Organizer | `organizer@demo.test` | `CampusFlow@2026` |
+| Admin | `admin@demo.test` | `CampusFlow@2026` |
+
+`npm run verify:live` re-runs the end-to-end checks against the live backend (including a real
+parallel race for the last seat). `npm run screenshots` regenerates `docs/screenshots/`.
+
+![Landing page](docs/screenshots/01-landing.png)
+
 ## Architecture
 ![CampusFlow architecture](docs/architecture.svg)
 
@@ -47,7 +62,11 @@ npm run dev            # http://localhost:5173
 The UI runs without env vars (public pages render), but login/events need a Supabase project.
 
 ## Tests
-`npm run test` → **30 passing**, including 24 database tests that execute the real migration against Postgres (PGlite/WASM): capacity, waitlist, atomic promotion, one-time check-in, role guards, audit logs and RLS denials. `npm run build` → typecheck + production build verified. Details and the live concurrency check: [TESTING.md](TESTING.md).
+- `npm run test` → **36 passing**: 27 database tests executing the real migrations against Postgres (PGlite/WASM) plus 9 frontend unit/render tests.
+- `npm run verify:live` → **15/15 checks** against the live project, including 3 students racing for 2 seats in parallel (exactly 2 confirmed, 1 waitlisted) and RLS denial checks.
+- `npm run build` → strict typecheck + production bundle.
+
+Details: [TESTING.md](TESTING.md).
 
 ## Limitations
 In-app notifications only (no push/SMS/email configured). No payments. Single-tenant college deployment.

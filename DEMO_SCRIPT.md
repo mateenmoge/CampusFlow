@@ -1,5 +1,10 @@
 # CampusFlow Demo Script (2–5 min)
 
+Demo logins (all password `CampusFlow@2026`): `student@demo.test`, `student2@demo.test`,
+`student3@demo.test`, `organizer@demo.test`, `admin@demo.test`. The seeded
+"Robotics Innovation Challenge" has capacity 2 and is already full — perfect for the waitlist beat.
+
+
 1. **Open CampusFlow** (landing). "WhatsApp buries announcements; Google Forms can't count seats or run a waitlist. CampusFlow connects the whole lifecycle."
 2. **Login as student** → Dashboard shows featured events + registrations.
 3. **Explore** → search/filter → open an event → **Register** → show **confirmed QR ticket** (My Tickets).

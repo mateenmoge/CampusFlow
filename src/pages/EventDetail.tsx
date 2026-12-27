@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
-import { fmtDate, seatsLeft, type Announcement, type EventRow, type RegisterResult } from '../lib/types'
+import { attachSeatCounts, fmtDate, seatsLeft, type Announcement, type EventRow, type RegisterResult } from '../lib/types'
 
 export default function EventDetail() {
   const { id } = useParams()
@@ -16,7 +16,8 @@ export default function EventDetail() {
   async function load() {
     if (!id) return
     const { data } = await supabase.from('events').select('*').eq('id', id).single()
-    setEvent(data as EventRow)
+    const [withCounts] = await attachSeatCounts(data ? [data as EventRow] : [])
+    setEvent(withCounts ?? null)
     const { data: a } = await supabase.from('event_announcements').select('*').eq('event_id', id).order('created_at', { ascending: false })
     setAnn((a as Announcement[]) ?? [])
   }

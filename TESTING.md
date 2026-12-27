@@ -1,8 +1,8 @@
 # CampusFlow Testing
 
-## Automated — 30 passing tests (`npm run test`)
+## Automated — 36 passing tests (`npm run test`)
 
-**`supabase/tests/rpc.test.ts` (24 tests)** — runs the *actual* `supabase/migrations/001_initial.sql` against PGlite (Postgres 17 compiled to WASM) with Supabase-compatible `auth.users` / `auth.uid()` shims, then calls the RPCs as the `authenticated` role so RLS really applies:
+**`supabase/tests/rpc.test.ts` (27 tests)** — runs the *actual* `supabase/migrations/001_initial.sql` against PGlite (Postgres 17 compiled to WASM) with Supabase-compatible `auth.users` / `auth.uid()` shims, then calls the RPCs as the `authenticated` role so RLS really applies:
 
 | Area | Verified behaviour |
 |---|---|
@@ -23,19 +23,36 @@
 
 **`src/lib/types.test.ts` (3)** — seat-count math (capacity minus confirmed, clamped at 0, missing counts).
 **`src/pages/pages.test.tsx` (3)** — jsdom render smoke tests: Landing, Login (email + password inputs), Explore.
+**`src/lib/registrations.test.ts` (3)** — normalizes the PostgREST `events` embed onto `event`.
 
 `npm run build` — TypeScript strict typecheck + production bundle, routes code-split into separate chunks.
 
-### Not covered automatically
-PGlite is single-connection, so genuine **parallel** lock contention cannot be simulated. The row-lock logic (`SELECT … FOR UPDATE`) is exercised sequentially above and must additionally be confirmed on the live Supabase project with the SQL below — do not claim it as passed until you run it.
+## Live verification — 15/15 checks passed (`npm run verify:live`)
 
-```sql
--- Session 1 and Session 2, event with capacity 1:
-select public.register_for_event('<event-id>');
--- Expected: exactly one returns {"status":"confirmed"}, the other {"status":"waitlisted"}
+PGlite is single-connection, so real **parallel** contention is verified over HTTP against the live project instead. The script signs in the demo accounts, creates a throwaway capacity-2 event, fires three `register_for_event` calls simultaneously with `Promise.all`, and deletes the event afterwards.
+
+| Check | Result |
+|---|---|
+| 3 parallel registrations for 2 seats | 2 confirmed / 1 waitlisted, no errors |
+| Overbooking | impossible — capacity respected under real concurrency |
+| Waitlisted ticket | none issued |
+| Duplicate registration | rejected |
+| RLS | a student sees only their own registration row |
+| Cancellation | succeeds and promotes the waitlisted student with a ticket |
+| Check-in | first scan succeeds, second scan rejected |
+| Authorization | student cannot check in; student cannot self-promote (`role` unchanged); admin can change roles |
+| Announcement | notifies active registrants |
+
+Run it yourself:
+
+```bash
+SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=sb_publishable_... npm run verify:live
 ```
 
-## Manual checklist (run against live Supabase)
+### Still manual
+Visual/UX review (`npm run screenshots` renders the pages for inspection) and cross-browser QR camera scanning, which needs a real device with a camera.
+
+## Manual checklist (run against live Supabase — several rows are already covered by `verify:live`)
 | # | Scenario | Expected |
 |---|----------|----------|
 | 1 | Student signs up + logs in | Profile created as `student` |

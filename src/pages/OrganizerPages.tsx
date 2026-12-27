@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Html5Qrcode } from 'html5-qrcode'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
-import { CATEGORIES, fmtDate, type EventRow, type Registration } from '../lib/types'
+import { CATEGORIES, attachSeatCounts, fmtDate, type EventRow, type Registration } from '../lib/types'
 
 export function OrganizerDashboard() {
   const { profile } = useAuth()
@@ -73,7 +73,7 @@ export function ManageEvents() {
   useEffect(() => {
     if (!profile) return
     const q = profile.role === 'admin' ? supabase.from('events').select('*').order('created_at', { ascending: false }) : supabase.from('events').select('*').eq('organizer_id', profile.id).order('created_at', { ascending: false })
-    q.then(({ data }) => setEvents((data as EventRow[]) ?? []))
+    q.then(async ({ data }) => setEvents(await attachSeatCounts((data as EventRow[]) ?? [])))
   }, [profile])
   async function setStatus(id: string, status: string) {
     await supabase.from('events').update({ status }).eq('id', id)
@@ -83,7 +83,7 @@ export function ManageEvents() {
     <div><h1 className="text-2xl font-bold">Manage Events</h1>
       <div className="space-y-3 mt-4">{events.map(e => (
         <div key={e.id} className="card p-4 flex flex-wrap gap-3 items-center">
-          <div className="flex-1"><p className="font-semibold">{e.title}</p><p className="text-xs text-slate-500">{fmtDate(e.start_at)} · {e.status} · cap {e.capacity}</p></div>
+          <div className="flex-1"><p className="font-semibold">{e.title}</p><p className="text-xs text-slate-500">{fmtDate(e.start_at)} · {e.status} · {e.confirmed_count ?? 0}/{e.capacity} seats · {e.waitlisted_count ?? 0} waitlisted</p></div>
           {e.status === 'draft' && <button className="btn-secondary" onClick={() => setStatus(e.id, 'published')}>Publish</button>}
           {e.status === 'published' && <button className="btn-secondary" onClick={() => setStatus(e.id, 'completed')}>Mark completed</button>}
           {e.status !== 'cancelled' && <button className="btn-danger" onClick={() => { if (confirm('Cancel event?')) setStatus(e.id, 'cancelled') }}>Cancel event</button>}
@@ -186,7 +186,7 @@ export function Scanner() {
   useEffect(() => {
     if (!profile) return
     const q = profile.role === 'admin' ? supabase.from('events').select('*').eq('status', 'published') : supabase.from('events').select('*').eq('organizer_id', profile.id).eq('status', 'published')
-    q.then(({ data }) => setEvents((data as EventRow[]) ?? []))
+    q.then(async ({ data }) => setEvents(await attachSeatCounts((data as EventRow[]) ?? [])))
   }, [profile])
   async function checkIn(ticket: string) {
     if (!eventId) { setResult('Select an event first.'); return }

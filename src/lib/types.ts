@@ -1,3 +1,5 @@
+import { supabase } from './supabase'
+
 export type Role = 'student' | 'organizer' | 'admin'
 export type EventStatus = 'draft' | 'published' | 'cancelled' | 'completed'
 export type RegistrationStatus = 'confirmed' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show'
@@ -41,6 +43,8 @@ export interface Registration {
   checked_in_at: string | null
   updated_at: string
   event?: EventRow
+  /** Raw PostgREST embed (`select('*, events(*)')`) — normalized by normalizeRegistrations. */
+  events?: EventRow | null
   user_name?: string
   user_email?: string
 }
@@ -106,4 +110,29 @@ export function fmtDate(iso: string): string {
 
 export function fmtDateShort(iso: string): string {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/**
+ * Attaches seat availability to events.
+ * Counts come from the event_seat_counts_for RPC because RLS only exposes a
+ * student's own registration rows — the client cannot count seats itself.
+ */
+export async function attachSeatCounts<T extends EventRow>(events: T[]): Promise<T[]> {
+  if (events.length === 0) return events
+  const { data } = await supabase.rpc('event_seat_counts_for', { p_event_ids: events.map((e) => e.id) })
+  const counts = new Map<string, { occupied: number; waitlisted: number }>(
+    ((data as Array<{ event_id: string; occupied: number; waitlisted: number }> | null) ?? []).map((r) => [
+      r.event_id,
+      { occupied: r.occupied, waitlisted: r.waitlisted },
+    ]),
+  )
+  return events.map((e) => {
+    const c = counts.get(e.id)
+    return { ...e, confirmed_count: c?.occupied ?? 0, waitlisted_count: c?.waitlisted ?? 0 }
+  })
+}
+
+/** PostgREST returns the embedded event as `events`; the UI reads `event`. */
+export function normalizeRegistrations(rows: Registration[]): Registration[] {
+  return rows.map((r) => ({ ...r, event: r.event ?? r.events ?? undefined }))
 }

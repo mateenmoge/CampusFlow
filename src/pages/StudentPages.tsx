@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import EventCard from '../components/EventCard'
+import { attachSeatCounts, normalizeRegistrations } from '../lib/types'
 import { fmtDate, type EventRow, type Notification, type Registration } from '../lib/types'
 
 export function Dashboard() {
@@ -12,9 +13,10 @@ export function Dashboard() {
   const [regs, setRegs] = useState<Registration[]>([])
   const [notifs, setNotifs] = useState<Notification[]>([])
   useEffect(() => {
-    supabase.from('events').select('*').eq('status', 'published').order('start_at').limit(3).then(({ data }) => setEvents((data as EventRow[]) ?? []))
+    supabase.from('events').select('*').eq('status', 'published').order('start_at').limit(3)
+      .then(async ({ data }) => setEvents(await attachSeatCounts((data as EventRow[]) ?? [])))
     if (!profile) return
-    supabase.from('event_registrations').select('*, events(*)').eq('user_id', profile.id).order('created_at', { ascending: false }).then(({ data }) => setRegs((data as Registration[]) ?? []))
+    supabase.from('event_registrations').select('*, events(*)').eq('user_id', profile.id).order('created_at', { ascending: false }).then(({ data }) => setRegs(normalizeRegistrations((data as Registration[]) ?? [])))
     supabase.from('notifications').select('*').eq('user_id', profile.id).order('created_at', { ascending: false }).limit(5).then(({ data }) => setNotifs((data as Notification[]) ?? []))
   }, [profile])
   return (
@@ -44,7 +46,7 @@ export function MyRegistrations() {
   async function load() {
     if (!profile) return
     const { data } = await supabase.from('event_registrations').select('*, events(*)').eq('user_id', profile.id).order('created_at', { ascending: false })
-    setRegs((data as Registration[]) ?? [])
+    setRegs(normalizeRegistrations((data as Registration[]) ?? []))
   }
   useEffect(() => { load() }, [profile])
   async function cancel(id: string) {
@@ -73,7 +75,7 @@ export function MyTickets() {
   useEffect(() => {
     if (!profile) return
     supabase.from('event_registrations').select('*, events(*)').eq('user_id', profile.id).eq('status', 'confirmed').order('created_at', { ascending: false })
-      .then(({ data }) => setRegs((data as Registration[]) ?? []))
+      .then(({ data }) => setRegs(normalizeRegistrations((data as Registration[]) ?? [])))
   }, [profile])
   return (
     <div><h1 className="text-2xl font-bold">My Tickets</h1>

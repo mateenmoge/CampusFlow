@@ -2,13 +2,13 @@ import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import EventCard from '../components/EventCard'
-import type { EventRow } from '../lib/types'
+import { attachSeatCounts, type EventRow } from '../lib/types'
 
 export default function Landing() {
   const [events, setEvents] = useState<EventRow[]>([])
   useEffect(() => {
     supabase.from('events').select('*').eq('status', 'published').order('start_at', { ascending: true }).limit(6)
-      .then(({ data }) => setEvents((data as EventRow[]) ?? []))
+      .then(async ({ data }) => setEvents(await attachSeatCounts((data as EventRow[]) ?? [])))
   }, [])
   return (
     <div className="space-y-10">

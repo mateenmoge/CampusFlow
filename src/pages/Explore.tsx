@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import EventCard from '../components/EventCard'
-import { CATEGORIES, type EventRow } from '../lib/types'
+import { CATEGORIES, attachSeatCounts, type EventRow } from '../lib/types'
 
 export default function Explore() {
   const [events, setEvents] = useState<EventRow[]>([])
@@ -12,7 +12,7 @@ export default function Explore() {
 
   useEffect(() => {
     supabase.from('events').select('*').eq('status', 'published').order('start_at', { ascending: true })
-      .then(({ data }) => { setEvents((data as EventRow[]) ?? []); setLoading(false) })
+      .then(async ({ data }) => { setEvents(await attachSeatCounts((data as EventRow[]) ?? [])); setLoading(false) })
   }, [])
 
   const filtered = events.filter(e =>

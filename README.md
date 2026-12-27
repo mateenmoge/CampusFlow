@@ -23,6 +23,24 @@ One connected lifecycle: student discovers → registers (confirmed or waitliste
 ## Stack
 React 19 + TypeScript + Vite + Tailwind CSS 4 · React Router · Supabase (Postgres, Auth, RLS, RPC) · qrcode.react · html5-qrcode · Vercel
 
+## Frontend design system
+A single design-token layer (`src/index.css`, Tailwind 4 `@theme`) drives every screen: canvas
+`#F6F8FC`, surface white, navy sidebar `#101B35`, brand `#4263EB`, ink `#172033`/`#68738A`,
+line `#E7EBF2`, success/warning/danger for state. 12–18px radii, 8px spacing rhythm, one restrained
+shadow scale, Inter, `prefers-reduced-motion` respected.
+
+Reusable components live in `src/components/ui/`: `Button`/`ButtonLink`, `Badge` +
+`EventStatusBadge`/`RegistrationStatusBadge`/`RoleBadge`, `PageHeader`, `StatCard`, `EmptyState`,
+`SectionHeading`, `FormField`/`PasswordField`, `DataTable` (real table ≥ md, stacked cards below),
+`Modal`/`ConfirmDialog` (focus trap-lite, Escape, scroll lock), `SearchBar`, `FilterDropdown`,
+`QRCodeDisplay`, `Icon` (inline SVG — no icon dependency). Domain components: `EventCard`,
+`EventCover`, `AppShell` (sidebar + topbar + mobile drawer), `PublicShell` (marketing header/footer),
+`AuthShell`, `Brand`, `Toast`, `Skeleton`, `ErrorState`, `ErrorBoundary`.
+
+Every number, badge, ticket and notification on screen comes from Supabase — there are no hardcoded
+demo cards, fake charts or decorative buttons. Layout is verified for horizontal overflow at
+1440 / 1280 / 768 / 390 / 360 px (`npm run screenshots` runs the audit and prints PASS/FAIL).
+
 ## Live demo
 The app is wired to a live Supabase project (`ap-south-1`). Demo accounts (demo data only):
 
@@ -34,7 +52,9 @@ The app is wired to a live Supabase project (`ap-south-1`). Demo accounts (demo 
 | Admin | `admin@demo.test` | `CampusFlow@2026` |
 
 `npm run verify:live` re-runs the end-to-end checks against the live backend (including a real
-parallel race for the last seat). `npm run screenshots` regenerates `docs/screenshots/`.
+parallel race for the last seat). `npm run verify:ui` drives the redesigned UI in Chromium and
+asserts the user-visible result of register → QR ticket → check-in → reuse-rejection → cancel.
+`npm run screenshots` regenerates `docs/screenshots/` and the responsive overflow audit.
 
 ![Landing page](docs/screenshots/01-landing.png)
 
@@ -68,12 +88,14 @@ npm run dev            # http://localhost:5173
 The UI runs without env vars (public pages render), but login/events need a Supabase project.
 
 ## Tests
-- `npm run test` → **54 passing**: 27 database tests executing the real migrations against Postgres (PGlite/WASM) plus 9 frontend unit/render tests.
+- `npm run test` → **54 passing**: 27 database tests executing the real migrations against Postgres (PGlite/WASM) plus 27 frontend unit/render tests.
 - `npm run verify:live` → **15/15 checks** against the live project, including 3 students racing for 2 seats in parallel (exactly 2 confirmed, 1 waitlisted) and RLS denial checks.
 - `npm run build` → strict typecheck + production bundle.
 - `npm run verify:auth` → 5/5 (no account enumeration, reset mechanics)
 - `npm run verify:2fa` → 6/6 with real TOTP codes
-- `npm run load:test` → 15 races, zero overbooks, p95 291 ms
+- `npm run verify:ui` → **17/17** browser checks: landing, filters, registration result, QR ticket code, valid check-in, reused-ticket rejection, attendance row, cancel-with-confirmation, admin self-role lock, signed-out redirects
+- `npm run screenshots` → 25 screenshots + **overflow PASS** (23 routes × 5 widths)
+- `npm run load:test` → 15 races × 3 users, zero overbooks, p95 408 ms (max 465 ms)
 - `bash scripts/backup.sh` → verified 52 kB `pg_dump` of the live schema.
 - `npm audit` → 0 vulnerabilities.
 

@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
-import { QRCodeSVG } from 'qrcode.react'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
+import { PageHeader } from '../components/ui/Cards'
+import { ConfirmDialog } from '../components/ui/Modal'
+import { FormField } from '../components/ui/Form'
+import Icon from '../components/ui/Icon'
+import Badge from '../components/ui/Badge'
 
 interface Factor {
   id: string
@@ -21,6 +25,7 @@ export default function Security() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [disableId, setDisableId] = useState('')
 
   async function loadFactors() {
     const { data, error } = await supabase.auth.mfa.listFactors()
@@ -51,8 +56,8 @@ export default function Security() {
   }
 
   async function disable(id: string) {
-    if (!confirm('Turn off two-factor authentication for this account?')) return
     const { error } = await supabase.auth.mfa.unenroll({ factorId: id })
+    setDisableId('')
     if (error) { setError(error.message); return }
     toast.push('Two-factor authentication turned off.', 'info')
     loadFactors()
@@ -61,48 +66,72 @@ export default function Security() {
   const active = factors.filter((f) => f.status === 'verified')
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold">Security</h1>
-      <p className="text-sm text-slate-600 mt-1">
-        Add a second step at login using any authenticator app (Google Authenticator, Authy, 1Password…).
-      </p>
+    <div className="max-w-[760px]">
+      <PageHeader
+        eyebrow="Account"
+        title="Security"
+        description="Add a second step at login using any authenticator app — Google Authenticator, Authy, 1Password."
+      />
 
-      {error && <p role="alert" className="text-sm text-red-700 mt-3">{error}</p>}
+      {error && (
+        <p role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[13px] font-medium text-danger-700">
+          <Icon name="alert" size={15} className="mt-0.5 shrink-0" /> {error}
+        </p>
+      )}
 
-      <div className="card p-5 mt-5">
-        <h2 className="font-bold">Two-factor authentication</h2>
+      <div className="card p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+              <Icon name="shield" size={19} />
+            </span>
+            <div>
+              <h2 className="text-[15px] font-bold">Two-factor authentication</h2>
+              <p className="mt-0.5 text-[12.5px] muted">Time-based one-time codes from your authenticator app.</p>
+            </div>
+          </div>
+          <Badge tone={active.length > 0 ? 'success' : 'warning'}>{active.length > 0 ? 'Enabled' : 'Not enabled'}</Badge>
+        </div>
+
         {active.length > 0 ? (
-          <>
-            <p className="text-sm text-emerald-700 mt-1 font-semibold">Enabled</p>
-            <p className="text-sm text-slate-600 mt-1">
+          <div className="mt-5">
+            <p className="text-[13px] leading-relaxed text-ink-700">
               You will be asked for a 6-digit code from your authenticator app after entering your password.
             </p>
             <ul className="mt-3 space-y-2">
               {active.map((f) => (
-                <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2">
-                  <span className="text-sm">{f.friendly_name ?? 'Authenticator app'}</span>
-                  <button className="btn-danger" onClick={() => disable(f.id)}>Turn off</button>
+                <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas px-3.5 py-2.5">
+                  <span className="flex items-center gap-2 text-[13px] font-medium">
+                    <Icon name="lock" size={14} className="text-success-700" />
+                    {f.friendly_name ?? 'Authenticator app'}
+                  </span>
+                  <button className="btn-danger btn-sm" onClick={() => setDisableId(f.id)}>Turn off</button>
                 </li>
               ))}
             </ul>
-          </>
+          </div>
         ) : enrolling ? (
-          <div className="mt-3">
-            <p className="text-sm text-slate-600">Scan this with your authenticator app, then enter the 6-digit code it shows.</p>
-            <div className="mt-3 flex flex-col sm:flex-row items-start gap-4">
-              <div className="bg-white p-2 rounded-xl border border-slate-200"><QRCodeSVG value={enrolling.qr} size={150} /></div>
-              <div className="text-xs text-slate-600 flex-1">
-                <p className="font-semibold text-slate-700">Can’t scan?</p>
-                <p>Enter this key manually:</p>
-                <code className="block mt-1 break-all font-mono bg-slate-100 rounded-lg p-2">{enrolling.secret}</code>
+          <div className="mt-5">
+            <p className="text-[13px] leading-relaxed text-ink-700">
+              Scan this with your authenticator app, then enter the 6-digit code it shows.
+            </p>
+            <div className="mt-4 flex flex-col items-start gap-5 sm:flex-row">
+              <div className="rounded-2xl border border-line bg-white p-3">
+                <img src={enrolling.qr} alt="Two-factor enrolment QR code" width={150} height={150} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[12px] font-semibold text-ink-700">Can’t scan?</p>
+                <p className="mt-0.5 text-[12px] muted">Enter this key manually in your app:</p>
+                <code className="mt-1.5 block break-all rounded-lg bg-canvas p-2.5 font-mono text-[11.5px] leading-relaxed">{enrolling.secret}</code>
               </div>
             </div>
-            <div className="mt-4 flex flex-wrap items-end gap-3">
-              <div>
-                <label className="label" htmlFor="code">6-digit code</label>
-                <input id="code" className="input font-mono" inputMode="numeric" maxLength={6} value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
-              </div>
+            <div className="mt-5 flex flex-wrap items-end gap-3">
+              <FormField label="6-digit code" htmlFor="code" className="w-40">
+                <input
+                  id="code" className="input text-center font-mono text-lg tracking-widest" inputMode="numeric" maxLength={6}
+                  placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                />
+              </FormField>
               <button className="btn-primary" disabled={busy || code.length !== 6} onClick={confirmEnrol}>
                 {busy ? 'Verifying…' : 'Turn on 2FA'}
               </button>
@@ -110,19 +139,31 @@ export default function Security() {
             </div>
           </div>
         ) : (
-          <>
-            <p className="text-sm text-amber-800 mt-1">Not enabled — a stolen password alone is currently enough to sign in.</p>
-            <button className="btn-primary mt-3" disabled={busy} onClick={startEnrol}>
+          <div className="mt-5">
+            <p className="flex items-start gap-2 rounded-xl border border-warning-600/25 bg-warning-50 px-3.5 py-3 text-[12.5px] font-medium text-warning-700">
+              <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
+              Not enabled — a stolen password alone is currently enough to sign in.
+            </p>
+            <button className="btn-primary mt-4" disabled={busy} onClick={startEnrol}>
               {busy ? 'Preparing…' : 'Set up two-factor authentication'}
             </button>
-          </>
+          </div>
         )}
       </div>
 
-      <p className="text-xs text-slate-500 mt-4">
-        Lost your authenticator? An admin can reset your account. Recovery codes are not implemented —
-        keep access to your authenticator app.
+      <p className="mt-4 flex items-start gap-2 text-[12px] leading-relaxed muted">
+        <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
+        Lost your authenticator? An admin can reset your account. Recovery codes are not implemented — keep access to your authenticator app.
       </p>
+
+      <ConfirmDialog
+        open={Boolean(disableId)}
+        title="Turn off two-factor authentication?"
+        description="Your account will be protected by password only until you enrol again."
+        confirmLabel="Turn off 2FA"
+        onConfirm={() => disable(disableId)}
+        onCancel={() => setDisableId('')}
+      />
     </div>
   )
 }

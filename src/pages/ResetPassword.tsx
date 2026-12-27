@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import AuthShell from '../components/AuthShell'
+import { PasswordField } from '../components/ui/Form'
+import Icon from '../components/ui/Icon'
 
 /**
  * Password reset, part 2. Supabase redirects here from the emailed link with a
@@ -41,46 +44,56 @@ export default function ResetPassword() {
 
   if (done) {
     return (
-      <div className="max-w-md mx-auto card p-6 text-center">
-        <p className="text-3xl">✅</p>
-        <h1 className="text-xl font-bold mt-2">Password updated</h1>
-        <p className="text-sm text-slate-600 mt-1">Taking you to your dashboard…</p>
-      </div>
+      <AuthShell title="Password updated" subtitle="Your new password is active. Taking you to your dashboard…">
+        <div className="flex items-center gap-3 rounded-xl border border-success-600/25 bg-success-50 px-4 py-3.5">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-success-600 text-white">
+            <Icon name="check" size={17} />
+          </span>
+          <p className="text-[13px] font-medium text-success-700">You can now use the new password to sign in.</p>
+        </div>
+      </AuthShell>
     )
   }
 
   if (!ready) {
     return (
-      <div className="max-w-md mx-auto card p-6">
-        <h1 className="text-2xl font-bold">Reset link needed</h1>
-        <p className="mt-3 text-sm text-slate-600">
-          This page only works from the one-time link sent to your email. Open that link, or request a new one.
+      <AuthShell
+        title="Reset link needed"
+        subtitle="This page only works from the one-time link sent to your email."
+        footer={<Link to="/login" className="hover:text-brand-700">Back to sign in</Link>}
+      >
+        <p className="text-sm leading-relaxed muted">
+          Open the reset link from your inbox, or request a fresh one. Links expire and can only be used once.
         </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link to="/forgot-password" className="btn-primary">Request a new link</Link>
-          <Link to="/login" className="btn-secondary">Back to login</Link>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <Link to="/forgot-password" className="btn-primary flex-1">Request a new link</Link>
+          <Link to="/login" className="btn-secondary flex-1">Back to login</Link>
         </div>
-      </div>
+      </AuthShell>
     )
   }
 
   return (
-    <div className="max-w-md mx-auto card p-6">
-      <h1 className="text-2xl font-bold">Choose a new password</h1>
-      <form onSubmit={submit} className="mt-4 space-y-4">
-        <div>
-          <label className="label" htmlFor="pw">New password (min 8 characters)</label>
-          <input id="pw" className="input" type="password" required minLength={8} autoComplete="new-password"
-            value={password} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="pw2">Confirm new password</label>
-          <input id="pw2" className="input" type="password" required minLength={8} autoComplete="new-password"
-            value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        </div>
-        {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
+    <AuthShell title="Choose a new password" subtitle="Use at least 8 characters. You’ll stay signed in on this device.">
+      <form onSubmit={submit} className="space-y-4">
+        <PasswordField
+          label="New password" hint="Minimum 8 characters." id="pw"
+          required minLength={8} autoComplete="new-password"
+          value={password} onChange={(e) => setPassword(e.target.value)}
+        />
+        <PasswordField
+          label="Confirm new password" id="pw2"
+          required minLength={8} autoComplete="new-password"
+          value={confirm} onChange={(e) => setConfirm(e.target.value)}
+          error={confirm.length > 0 && confirm !== password ? 'The two passwords do not match.' : undefined}
+        />
+        {err && (
+          <p role="alert" className="flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[13px] font-medium text-danger-700">
+            <Icon name="alert" size={15} className="mt-0.5 shrink-0" /> {err}
+          </p>
+        )}
         <button className="btn-primary w-full" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
       </form>
-    </div>
+    </AuthShell>
   )
 }

@@ -187,3 +187,24 @@ Everything cheap and high-value is now done. What genuinely remains:
 3. **Email/push notifications** — needs an SMTP or push provider.
 4. **Auto-complete past events** — a `pg_cron` job; organizer can already do it manually.
 5. **Server-side pagination** — would fight the client-side filters unless search moves to SQL.
+
+## Frontend redesign pass (this iteration)
+
+Scope: presentation only. No migration, RPC signature, RLS policy, auth flow or registration
+logic was edited; no route was removed; no dependency added.
+
+| Area | Before | After |
+|---|---|---|
+| Navigation | one stacked top bar with up to 15 links | role-aware sidebar groups + topbar + mobile drawer, unread notification badge |
+| Design tokens | ad-hoc blue/slate utilities | `@theme` token layer (canvas/navy/brand/ink/line/success/warning/danger, radii, shadows) |
+| Components | inline markup per page | 15 reusable `ui/` components + 6 domain components |
+| Tables | raw `<table>` with horizontal scroll | `DataTable` → stacked labelled cards below `md` (no horizontal scroll anywhere) |
+| Destructive actions | `window.confirm()` | `ConfirmDialog` with event context, busy state, Escape/focus handling |
+| Empty / loading / error states | mixed, sometimes absent | `EmptyState`, `Skeleton` grid, `ErrorState` with retry on every data surface |
+| Forms | labels without hints/errors | `FormField`/`PasswordField` with hints, inline validation, `aria-invalid` |
+| Overflow at 390/360 px | untested | audited across 23 routes × 5 widths — PASS |
+| Route-level code | pages imported eagerly in one bundle | unchanged: heavy role pages stay lazy with per-route error boundaries |
+
+Still honest gaps (unchanged): no dark mode, no i18n, no server-side pagination, notifications are
+in-app only, QR camera path verified on desktop browsers but not on physical phones, and the demo
+data can only be restored by re-running `supabase/seed.sql`.

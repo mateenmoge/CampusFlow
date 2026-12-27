@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import Icon, { type IconName } from './ui/Icon'
 
 type Tone = 'success' | 'error' | 'info'
 interface ToastItem { id: number; message: string; tone: Tone }
@@ -16,6 +17,12 @@ export function useToast() {
 
 let nextId = 1
 
+const toneStyle: Record<Tone, { wrap: string; icon: IconName; badge: string }> = {
+  success: { wrap: 'border-success-600/25 bg-success-50', icon: 'check', badge: 'bg-success-600' },
+  error: { wrap: 'border-danger-600/25 bg-danger-50', icon: 'alert', badge: 'bg-danger-600' },
+  info: { wrap: 'border-line bg-surface', icon: 'bell', badge: 'bg-brand-600' },
+}
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([])
 
@@ -32,30 +39,31 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {/* aria-live so screen readers announce feedback without stealing focus */}
       <div
-        className="fixed bottom-4 right-4 z-50 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
+        className="fixed bottom-4 right-4 z-[60] flex w-[min(23rem,calc(100vw-2rem))] flex-col gap-2"
         role="status"
         aria-live="polite"
       >
-        {items.map((t) => (
-          <div
-            key={t.id}
-            className={`card px-4 py-3 shadow-lg border-l-4 ${
-              t.tone === 'error' ? 'border-l-red-600' : t.tone === 'success' ? 'border-l-emerald-600' : 'border-l-blue-700'
-            }`}
-          >
-            <div className="flex items-start gap-2">
-              <span aria-hidden="true">{t.tone === 'error' ? '⚠️' : t.tone === 'success' ? '✅' : 'ℹ️'}</span>
-              <p className="text-sm text-slate-800 flex-1">{t.message}</p>
+        {items.map((t) => {
+          const style = toneStyle[t.tone]
+          return (
+            <div
+              key={t.id}
+              className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 shadow-[var(--shadow-pop)] animate-rise ${style.wrap}`}
+            >
+              <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-white ${style.badge}`}>
+                <Icon name={style.icon} size={13} />
+              </span>
+              <p className="flex-1 text-[13px] font-medium leading-relaxed text-ink-900">{t.message}</p>
               <button
-                className="text-slate-400 hover:text-slate-700 text-sm leading-none"
+                className="rounded-md p-1 text-ink-400 transition hover:bg-black/5 hover:text-ink-700"
                 aria-label="Dismiss notification"
                 onClick={() => setItems((prev) => prev.filter((x) => x.id !== t.id))}
               >
-                ×
+                <Icon name="close" size={14} />
               </button>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </ToastContext.Provider>
   )

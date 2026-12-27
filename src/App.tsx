@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
-import Layout from './components/Layout'
+import AppLayout from './components/AppLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import ErrorBoundary from './components/ErrorBoundary'
 import { ToastProvider } from './components/Toast'
@@ -31,13 +31,24 @@ const ManageEvents = lazyNamed(() => import('./pages/OrganizerPages'), 'ManageEv
 const EditEvent = lazyNamed(() => import('./pages/OrganizerPages'), 'EditEvent')
 const Participants = lazyNamed(() => import('./pages/OrganizerPages'), 'Participants')
 const Scanner = lazyNamed(() => import('./pages/OrganizerPages'), 'Scanner')
+const Announcements = lazyNamed(() => import('./pages/OrganizerPages'), 'Announcements')
 const AdminOverview = lazyNamed(() => import('./pages/AdminPages'), 'AdminOverview')
 const UserManagement = lazyNamed(() => import('./pages/AdminPages'), 'UserManagement')
+const Organizers = lazyNamed(() => import('./pages/AdminPages'), 'Organizers')
 const EventManagement = lazyNamed(() => import('./pages/AdminPages'), 'EventManagement')
 const AuditLogs = lazyNamed(() => import('./pages/AdminPages'), 'AuditLogs')
 
 function Fallback() {
-  return <div className="p-10 text-center text-slate-500">Loading…</div>
+  return (
+    <div className="space-y-4" role="status" aria-live="polite">
+      <span className="sr-only">Loading page…</span>
+      <div className="skeleton h-8 w-56" />
+      <div className="skeleton h-4 w-80" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => <div key={i} className="skeleton h-40" />)}
+      </div>
+    </div>
+  )
 }
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -55,7 +66,7 @@ export default function App() {
       <ToastProvider>
       <BrowserRouter>
         <Routes>
-          <Route element={<Layout />}>
+          <Route element={<AppLayout />}>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
@@ -75,9 +86,11 @@ export default function App() {
             <Route path="/organizer/events" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><ManageEvents /></Lazy></ProtectedRoute>} />
             <Route path="/organizer/events/:id/edit" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><EditEvent /></Lazy></ProtectedRoute>} />
             <Route path="/organizer/events/:id/participants" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><Participants /></Lazy></ProtectedRoute>} />
+            <Route path="/organizer/announcements" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><Announcements /></Lazy></ProtectedRoute>} />
             <Route path="/organizer/scanner" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><Scanner /></Lazy></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute roles={['admin']}><Lazy><AdminOverview /></Lazy></ProtectedRoute>} />
             <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><Lazy><UserManagement /></Lazy></ProtectedRoute>} />
+            <Route path="/admin/organizers" element={<ProtectedRoute roles={['admin']}><Lazy><Organizers /></Lazy></ProtectedRoute>} />
             <Route path="/admin/events" element={<ProtectedRoute roles={['admin']}><Lazy><EventManagement /></Lazy></ProtectedRoute>} />
             <Route path="/admin/audit" element={<ProtectedRoute roles={['admin']}><Lazy><AuditLogs /></Lazy></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />

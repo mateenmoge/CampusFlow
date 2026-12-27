@@ -14,7 +14,8 @@
     "verify:realtime": "node scripts/verify-realtime.mjs",
     "verify:auth": "node scripts/verify-auth-flows.mjs",
     "verify:2fa": "node scripts/verify-2fa.mjs",
-    "load:test": "node scripts/load-test.mjs"
+    "load:test": "node scripts/load-test.mjs",
+    "verify:ui": "node scripts/verify-ui.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.109.0",

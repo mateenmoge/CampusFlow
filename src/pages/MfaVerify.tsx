@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import AuthShell from '../components/AuthShell'
+import { FormField } from '../components/ui/Form'
+import Icon from '../components/ui/Icon'
 
 /**
  * Second step at login, shown only for accounts with TOTP enrolled:
@@ -34,16 +37,36 @@ export default function MfaVerify() {
   }
 
   return (
-    <div className="max-w-md mx-auto card p-6">
-      <h1 className="text-2xl font-bold">Enter your 6-digit code</h1>
-      <p className="text-sm text-slate-600 mt-1">Open your authenticator app and type the current code for CampusFlow.</p>
-      <form onSubmit={submit} className="mt-4 space-y-4">
-        <div>
-          <label className="label" htmlFor="code">Code</label>
-          <input id="code" className="input font-mono text-lg tracking-widest" inputMode="numeric" maxLength={6}
-            autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+    <AuthShell
+      title="Two-factor verification"
+      subtitle="Enter the current 6-digit code from your authenticator app to finish signing in."
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <FormField label="Authentication code" hint="Codes refresh every 30 seconds." htmlFor="code">
+          <input
+            id="code"
+            className="input text-center font-mono text-[22px] tracking-[0.4em] tabular-nums"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            autoFocus
+            placeholder="000000"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          />
+        </FormField>
+
+        <div className="flex items-center gap-2 rounded-xl bg-canvas px-3.5 py-2.5 text-[12px] muted">
+          <Icon name="shield" size={14} className="shrink-0 text-ink-400" />
+          Your password alone is not enough to reach this account.
         </div>
-        {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
+
+        {err && (
+          <p role="alert" className="flex items-start gap-2 rounded-xl border border-danger-600/25 bg-danger-50 px-3.5 py-3 text-[13px] font-medium text-danger-700">
+            <Icon name="alert" size={15} className="mt-0.5 shrink-0" /> {err}
+          </p>
+        )}
+
         <button className="btn-primary w-full" disabled={busy || code.length !== 6}>
           {busy ? 'Verifying…' : 'Verify and continue'}
         </button>
@@ -51,6 +74,6 @@ export default function MfaVerify() {
           Cancel and log out
         </button>
       </form>
-    </div>
+    </AuthShell>
   )
 }

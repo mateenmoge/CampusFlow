@@ -4,7 +4,9 @@ Status as of the last verification run. `[x]` = done and verified, `[ ]` = outst
 
 ## 1. Done and verified
 
-- [x] Frontend complete: 19 routes, 3 role experiences (student / organizer / admin), responsive Tailwind UI
+- [x] Frontend complete and redesigned: 27 routes, 3 role experiences (student / organizer / admin),
+      design-token system, reusable UI kit, sidebar/topbar app shell + public marketing shell,
+      responsive at 1440/1280/768/390/360 with no horizontal overflow (audited)
 - [x] Postgres schema, RLS on all 6 tables, triggers, seat-count view
 - [x] RPCs: `register_for_event`, `cancel_event_registration`, `check_in_registration`,
       `publish_announcement`, `mark_no_show`, `admin_set_role`, `event_seat_counts_for`
@@ -14,11 +16,13 @@ Status as of the last verification run. `[x]` = done and verified, `[ ]` = outst
 - [x] `npm run test` → 54 passing (27 database, 27 frontend)
 - [x] `npm run verify:live` → 15/15 against the live backend, incl. 3-way race for 2 seats
 - [x] `npm run verify:realtime` → pass: promotion notification arrives with no reload
+- [x] `npm run verify:ui` → 17/17 browser checks on the redesigned UI (register → QR ticket →
+      check-in → reuse rejected → cancel with confirmation → admin/role guards)
 - [x] `npm run build` → strict typecheck + production bundle
-- [x] `npm run screenshots` → 14 screens in `docs/screenshots/` (incl. 404 + mobile viewports)
+- [x] `npm run screenshots` → 25 screens in `docs/screenshots/` + responsive overflow audit (PASS)
 - [x] Docs: README, ARCHITECTURE (+ SVG diagram), DEMO_SCRIPT, TESTING, TEAM_TASKS, SETUP_FOR_BEGINNERS
 - [x] Secrets hygiene: publishable key only in the client, `.env` and `.secrets/` gitignored
-- [x] Git history: 5 reasoned commits
+- [x] Git history: 11 reasoned commits
 
 ## 2. Outstanding — needs your account (I cannot do these)
 
@@ -56,15 +60,15 @@ Status as of the last verification run. `[x]` = done and verified, `[ ]` = outst
 
 ## 3. Optional polish (not required for a working submission)
 
-- [x] Mobile viewport screenshots (390px — `13/14-mobile-*.png`)
+- [x] Mobile viewport screenshots (390px / 360px / 768px tablet — `22`–`25`)
 - [x] Password reset flow (`/forgot-password` → `/reset-password`)
 - [x] Two-factor login (TOTP, verified with real codes)
 - [x] Toasts, uniform login errors, retry with backoff, `/healthz`, load test
-- [ ] Toast messages, uniform login error text, `/healthz` — see [HARDENING_AUDIT.md](HARDENING_AUDIT.md)
 - [ ] Real-device QR camera scan (desktop browser verified; camera path needs a phone)
 - [ ] Email notifications (in-app only today — documented limitation)
 - [ ] Auto-complete past events (`events.status = 'completed'` is currently a manual action)
 - [ ] CI workflow running `npm run test` on push
+- [ ] Dark mode (deliberately skipped: a half-tuned dark theme is worse than none)
 
 ## 4. Known limitations to state honestly in the demo
 

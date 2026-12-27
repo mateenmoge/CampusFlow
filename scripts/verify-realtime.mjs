@@ -81,7 +81,7 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
 await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' })
 await page.fill('input[type="email"]', 'student3@demo.test')
 await page.fill('input[type="password"]', PASSWORD)
-await page.getByRole('button', { name: 'Login' }).click()
+await page.getByRole('button', { name: /^Sign in/ }).click()
 await page.waitForTimeout(2500)
 await page.goto(`${BASE}/notifications`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(2000)
@@ -98,11 +98,15 @@ for (let i = 0; i < 15; i++) {
   await page.waitForTimeout(1000)
   if ((await page.locator('text=You were promoted').count()) > before) { appeared = true; break }
 }
-await page.screenshot({ path: 'docs/screenshots/15-realtime-promotion.png', fullPage: true })
+await page.screenshot({ path: 'docs/screenshots/26-realtime-promotion.png', fullPage: true })
 await browser.close()
 
-// cleanup
-await rest(org, `events?id=eq.${event.id}`, { method: 'DELETE' })
+// cleanup — DELETE returns 204 with an empty body, so it is not parsed as JSON
+const cleanup = await fetch(`${URL}/rest/v1/events?id=eq.${event.id}`, {
+  method: 'DELETE',
+  headers: { apikey: KEY, Authorization: `Bearer ${org}` },
+})
+console.log(`cleanup: deleted throwaway event (HTTP ${cleanup.status})`)
 
 if (appeared) {
   console.log('PASS  promotion notification appeared live, no reload')

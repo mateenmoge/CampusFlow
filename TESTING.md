@@ -53,11 +53,13 @@ Password-reset request returns a neutral 200 for unknown addresses (no enumerati
 Real TOTP codes generated from the enrolled secret (RFC 6238 via `node:crypto`): enrol → wrong code rejected (422) → valid code accepted → session `aal2` → password-only login stays `aal1` → factor removed.
 
 ### Load / concurrency (`npm run load:test`)
-15 rounds × 3 simultaneous users against capacity 2: every round exactly 2 confirmed + 1 waitlisted, p95 **291 ms**, zero overbooks.
+15 rounds × 3 simultaneous users against capacity 2: every round exactly 2 confirmed + 1 waitlisted,
+p95 **408 ms** (max 465 ms) over 45 requests, zero overbooks.
 
 ### Realtime (`npm run verify:realtime`)
 A real browser opens the promoted student's notifications page, then the confirmed seat is cancelled over the API. The promotion notification must render **without a reload**.
-Verified: **PASS** (screenshot `docs/screenshots/15-realtime-promotion.png`).
+Verified: **PASS** (screenshot `docs/screenshots/26-realtime-promotion.png`). The throwaway event the
+script creates is now deleted in a cleanup step, so the demo data stays at the 5 seed events.
 
 Run it yourself:
 
@@ -73,6 +75,41 @@ SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=sb_publishable_... npm run v
 | Visit `/garbage-path` | 404 page with links home |
 | Throttle to Slow 3G | Skeleton cards, no layout jump when data lands |
 | Tab through the header | Skip link appears first, focus rings always visible |
+
+## UI verification — 17/17 checks passed (`npm run verify:ui`)
+
+Playwright drives the *redesigned* frontend against the live database. The script creates two
+temporary events through the REST API as the organizer and deletes them at the end (registrations
+cascade), so the demo data is left clean; audit-log rows from the run are kept on purpose.
+
+| Check | Result |
+|---|---|
+| Landing hero + featured event cards render from real rows | PASS (6 cards) |
+| Category chip filter updates the result count | PASS |
+| Signed-in shell renders the sidebar navigation | PASS |
+| Register for an event returns the backend message | PASS — "Registration confirmed. Your QR ticket is ready." |
+| My Tickets shows a database-issued `CF-…` code | PASS |
+| Organizer scanner: valid ticket | PASS — "Attendance recorded. Welcome!" |
+| Organizer scanner: same ticket again | PASS — "Check-in failed / already used" |
+| Participant list shows the attended student | PASS |
+| Cancel asks for confirmation, then reports the RPC message | PASS — dialog → "Registration cancelled." |
+| Role change is behind a confirmation dialog | PASS |
+| Admin cannot edit their own role | PASS |
+| Signed-out visit to `/admin` and `/dashboard` | PASS — redirected to `/login` |
+
+```bash
+npm run dev                     # terminal 1
+SUPABASE_URL=... SUPABASE_KEY=... npm run verify:ui   # terminal 2
+```
+
+## Responsive audit (`npm run screenshots`)
+
+Walks 23 routes × 5 widths (1440 / 1280 / 768 / 390 / 360) for all three roles, asserting
+`documentElement.scrollWidth <= innerWidth` and reporting the widest offending elements.
+
+Last run: **PASS — no horizontal overflow**, 25 screenshots written to `docs/screenshots/`
+(`01`–`26`, including mobile 390/360 and tablet 768). Only console output is the Vite HMR
+websocket notice, which does not exist in a production build.
 
 ### Still manual
 Visual/UX review (`npm run screenshots` renders the pages for inspection) and cross-browser QR camera scanning, which needs a real device with a camera.

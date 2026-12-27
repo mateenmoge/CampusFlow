@@ -1,7 +1,9 @@
 /** Skeleton placeholders — sized like the real cards so nothing shifts when data lands. */
 export function CardSkeleton() {
   return (
-    <div className="card p-5" aria-hidden="true">
+    <div className="card overflow-hidden" aria-hidden="true">
+      <div className="skeleton h-32 rounded-none" />
+      <div className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="skeleton h-5 w-2/3" />
         <div className="skeleton h-5 w-16 rounded-full" />
@@ -10,6 +12,7 @@ export function CardSkeleton() {
       <div className="skeleton h-3 w-5/6 mt-2" />
       <div className="skeleton h-3 w-1/2 mt-2" />
       <div className="skeleton h-4 w-24 mt-5" />
+      </div>
     </div>
   )
 }

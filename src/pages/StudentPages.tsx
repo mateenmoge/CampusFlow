@@ -99,14 +99,35 @@ export function NotificationsPage() {
     const { data } = await supabase.from('notifications').select('*').eq('user_id', profile.id).order('created_at', { ascending: false })
     setItems((data as Notification[]) ?? [])
   }
-  useEffect(() => { load() }, [profile])
+  useEffect(() => {
+    if (!profile) return
+    load()
+    // Live updates: a waitlist promotion arrives without a reload.
+    const channel = supabase
+      .channel(`notif-page-${profile.id}`)
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` },
+        load)
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [profile])
   async function mark(id: string) { await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id); load() }
+  async function markAll() {
+    if (!profile) return
+    await supabase.from('notifications').update({ read_at: new Date().toISOString() })
+      .eq('user_id', profile.id).is('read_at', null)
+    load()
+  }
   return (
-    <div><h1 className="text-2xl font-bold">Notifications</h1>
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Notifications</h1>
+        {items.some(n => !n.read_at) && <button className="btn-secondary" onClick={markAll}>Mark all read</button>}
+      </div>
       {items.length === 0 ? <p className="mt-4 text-slate-500">No notifications.</p> : items.map(n => (
         <div key={n.id} className={`card p-4 mt-3 ${n.read_at ? 'opacity-70' : ''}`}>
           <p className="font-semibold">{n.title} {!n.read_at && <span className="badge bg-blue-600 text-white ml-1">New</span>}</p>
-          <p className="text-sm text-slate-600">{n.message}</p><p className="text-xs text-slate-400">{fmtDate(n.created_at)}</p>
+          <p className="text-sm text-slate-600">{n.message}</p><p className="text-xs text-slate-500">{fmtDate(n.created_at)}</p>
           {!n.read_at && <button className="btn-secondary mt-2" onClick={() => mark(n.id)}>Mark read</button>}
         </div>))}
     </div>

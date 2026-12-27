@@ -11,8 +11,19 @@ export default function Layout() {
 
   useEffect(() => {
     if (!profile) return
-    supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).is('read_at', null)
-      .then(({ count }) => setUnread(count ?? 0))
+    const refresh = () => {
+      supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).is('read_at', null)
+        .then(({ count }) => setUnread(count ?? 0))
+    }
+    refresh()
+    // Live badge: a waitlist promotion arrives without a page reload.
+    const channel = supabase
+      .channel(`notifications-${profile.id}`)
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` },
+        refresh)
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
   }, [profile])
 
   const links = [

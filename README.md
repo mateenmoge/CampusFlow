@@ -15,6 +15,7 @@ One connected lifecycle: student discovers → registers (confirmed or waitliste
 - Event CRUD (draft/published/cancelled/completed), discovery with search + filters
 - Transaction-safe `register_for_event` RPC with row locking — no overbooking
 - QR tickets (backend-generated `CF-…` codes), waitlist promotion on cancel
+- **Live notifications via Supabase Realtime** (waitlist promotions appear without a reload)
 - Announcements with atomic notification fan-out, CSV export, QR scanner with manual fallback, no-show marking
 - Admin role grants, event suspend/restore, audit logs
 
@@ -66,7 +67,7 @@ npm run dev            # http://localhost:5173
 The UI runs without env vars (public pages render), but login/events need a Supabase project.
 
 ## Tests
-- `npm run test` → **44 passing**: 27 database tests executing the real migrations against Postgres (PGlite/WASM) plus 9 frontend unit/render tests.
+- `npm run test` → **47 passing**: 27 database tests executing the real migrations against Postgres (PGlite/WASM) plus 9 frontend unit/render tests.
 - `npm run verify:live` → **15/15 checks** against the live project, including 3 students racing for 2 seats in parallel (exactly 2 confirmed, 1 waitlisted) and RLS denial checks.
 - `npm run build` → strict typecheck + production bundle.
 - `bash scripts/backup.sh` → verified 52 kB `pg_dump` of the live schema.

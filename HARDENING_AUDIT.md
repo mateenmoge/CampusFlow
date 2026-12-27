@@ -157,12 +157,32 @@ The short version: **the architecture already satisfies most of the security and
 9. Manual backup script (free tier has no automated backups).
 10. Mobile viewport screenshots + 404 screenshot.
 
-Tests went 36 → **44**, build clean, `npm audit` 0 vulnerabilities.
+11. Realtime notifications (header badge + page), verified in a browser.
+12. Explore hides past events, with a **Show past** toggle.
+13. Contrast fix: `slate-400` metadata text was 2.56:1 (below AA) → `slate-500` at 4.76:1.
+
+Tests went 36 → **47**, build clean, `npm audit` 0 vulnerabilities.
+
+## Gaps I found that are NOT in the four lists
+
+The lists are about hardening an existing app. These are holes in the app itself, found while checking flow completeness:
+
+| Gap | Status | Detail |
+|---|---|---|
+| Notifications needed a reload to appear | 🆕 **fixed** | Added `notifications` to the realtime publication (migration `003_realtime.sql`) + subscriptions in the header badge and notifications page. Verified end-to-end in a real browser: promoted student's notification appeared live with no reload (`npm run verify:realtime`). This was the difference between "the promotion worked" and "the promotion *looked* broken" on stage. |
+| Published events never left Explore | 🆕 **fixed** | `start_at` in the past meant an event sat in the list forever. Explore now shows upcoming by default with a **Show past** toggle; logic extracted to a tested `isUpcoming()` helper. |
+| No "mark all read" | 🆕 **fixed** | Only per-notification marking existed. |
+| **No password reset flow** | 🔴 **open** | A student who forgets their password is locked out permanently. Would need `auth.resetPasswordForEmail` + a `/reset-password` route. Caveat: demo accounts use `@demo.test`, so delivery cannot be verified here without real inboxes. |
+| No email/push notifications | 🔴 open (documented) | In-app only. |
+| `events.status` never auto-completes | 🔴 open | Organizer/admin must mark `completed` manually. A `pg_cron` job would fix it. |
+| No server-side pagination | 🔴 open | Explore fetches every published event. Fine at campus scale. |
+| No i18n | 🔴 open | English + `en-IN` date formatting only. |
 
 ## If there's spare time, in order
 
-1. **Two-factor login** (`🟡`, ~40 min) — highest judge-impact security item.
-2. **Toast messages** (~45 min) — unifies feedback across forms.
-3. **Uniform login error text** (~15 min) — closes account enumeration.
-4. **`/healthz` + uptime monitor** (~15 min) — turns "reliable" from a claim into a screenshot.
-5. **Ctrl+K palette** (~1.5 h) — only if the demo is already locked and working.
+1. **Password reset flow** (open gap, ~40 min) — the only genuinely missing user-facing feature.
+2. **Two-factor login** (`🟡`, ~40 min) — highest judge-impact security item.
+3. **Toast messages** (~45 min) — unifies feedback across forms.
+4. **Uniform login error text** (~15 min) — closes account enumeration.
+5. **`/healthz` + uptime monitor** (~15 min) — turns "reliable" from a claim into a screenshot.
+6. **Ctrl+K palette** (~1.5 h) — only if the demo is already locked and working.

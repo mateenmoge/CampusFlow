@@ -1,6 +1,6 @@
 # CampusFlow Testing
 
-## Automated — 44 passing tests (`npm run test`)
+## Automated — 47 passing tests (`npm run test`)
 
 **`supabase/tests/rpc.test.ts` (27 tests)** — runs the *actual* `supabase/migrations/001_initial.sql` against PGlite (Postgres 17 compiled to WASM) with Supabase-compatible `auth.users` / `auth.uid()` shims, then calls the RPCs as the `authenticated` role so RLS really applies:
 
@@ -21,7 +21,7 @@
 | No-show | organizer marks a confirmed registrant `no_show`; repeat attempt rejected; students cannot mark others |
 | Seed | `seed.sql` applies, is idempotent, creates 5 published demo events, errors clearly if the organizer is missing |
 
-**`src/lib/types.test.ts` (3)** — seat-count math (capacity minus confirmed, clamped at 0, missing counts).
+**`src/lib/types.test.ts` (6)** — seat-count math (capacity minus confirmed, clamped at 0, missing counts) + `isUpcoming` past/next/boundary cases.
 **`src/pages/pages.test.tsx` (3)** — jsdom render smoke tests: Landing, Login (email + password inputs), Explore.
 **`src/lib/registrations.test.ts` (3)** — normalizes the PostgREST `events` embed onto `event`.
 **`src/components/components.test.tsx` (8)** — ErrorBoundary renders children, shows a recoverable panel on a thrown error, prefers a custom fallback; NotFound + catch-all routing; ErrorState retry callback; skeleton is announced as `status`.
@@ -43,6 +43,10 @@ PGlite is single-connection, so real **parallel** contention is verified over HT
 | Check-in | first scan succeeds, second scan rejected |
 | Authorization | student cannot check in; student cannot self-promote (`role` unchanged); admin can change roles |
 | Announcement | notifies active registrants |
+
+### Realtime (`npm run verify:realtime`)
+A real browser opens the promoted student's notifications page, then the confirmed seat is cancelled over the API. The promotion notification must render **without a reload**.
+Verified: **PASS** (screenshot `docs/screenshots/15-realtime-promotion.png`).
 
 Run it yourself:
 

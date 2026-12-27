@@ -136,3 +136,8 @@ export async function attachSeatCounts<T extends EventRow>(events: T[]): Promise
 export function normalizeRegistrations(rows: Registration[]): Registration[] {
   return rows.map((r) => ({ ...r, event: r.event ?? r.events ?? undefined }))
 }
+
+/** A published event is "upcoming" until its start time passes. */
+export function isUpcoming(e: { start_at: string }, now: Date = new Date()): boolean {
+  return new Date(e.start_at).getTime() >= now.getTime()
+}

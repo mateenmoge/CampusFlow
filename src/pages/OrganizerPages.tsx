@@ -165,7 +165,7 @@ export function Participants() {
         <button className="btn-secondary ml-auto" onClick={exportCsv}>Export CSV</button></div>
       <div className="card mt-4 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left border-b"><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Ticket</th><th className="p-3">Registered</th><th className="p-3">Action</th></tr></thead>
         <tbody>{shown.map(r => <tr key={r.id} className="border-b"><td className="p-3">{r.user_name}</td><td className="p-3">{r.user_email}</td><td className="p-3 font-mono text-xs">{r.ticket_code ?? '—'}</td><td className="p-3">{fmtDate(r.created_at)}</td>
-          <td className="p-3">{r.status === 'confirmed' ? <button className="text-xs font-semibold text-rose-700 hover:underline" onClick={() => markNoShow(r.id)}>Mark no-show</button> : <span className="text-xs text-slate-400">—</span>}</td></tr>)}</tbody></table>
+          <td className="p-3">{r.status === 'confirmed' ? <button className="text-xs font-semibold text-rose-700 hover:underline" onClick={() => markNoShow(r.id)}>Mark no-show</button> : <span className="text-xs text-slate-500">—</span>}</td></tr>)}</tbody></table>
         {shown.length === 0 && <p className="p-4 text-slate-500">No {tab} registrations.</p>}</div>
       <form onSubmit={announce} className="card p-5 mt-6 space-y-3">
         <h2 className="font-bold">Send announcement</h2>

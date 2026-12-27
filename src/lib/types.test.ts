@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seatsLeft, type EventRow } from './types'
+import { isUpcoming, seatsLeft, type EventRow } from './types'
 
 const base = {
   id: '1', organizer_id: 'o', title: 'T', description: 'D', category: 'Technical', venue: 'V',
@@ -17,5 +17,18 @@ describe('seatsLeft', () => {
   })
   it('treats missing counts as zero', () => {
     expect(seatsLeft(base)).toBe(10)
+  })
+})
+
+describe('isUpcoming', () => {
+  const now = new Date('2026-12-27T10:00:00Z')
+  it('keeps events that have not started', () => {
+    expect(isUpcoming({ start_at: '2026-12-28T10:00:00Z' }, now)).toBe(true)
+  })
+  it('drops events whose start time has passed', () => {
+    expect(isUpcoming({ start_at: '2026-12-26T10:00:00Z' }, now)).toBe(false)
+  })
+  it('treats an event starting exactly now as upcoming', () => {
+    expect(isUpcoming({ start_at: '2026-12-27T10:00:00Z' }, now)).toBe(true)
   })
 })

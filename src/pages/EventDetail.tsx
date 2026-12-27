@@ -90,7 +90,7 @@ export default function EventDetail() {
         <div className="card p-6">
           <h2 className="font-bold text-lg">Announcements</h2>
           {ann.length === 0 ? <p className="text-sm text-slate-500 mt-2">No announcements yet.</p> : ann.map(a => (
-            <div key={a.id} className="border-t mt-3 pt-3"><p className="font-semibold">{a.title}</p><p className="text-sm text-slate-600">{a.message}</p><p className="text-xs text-slate-400">{fmtDate(a.created_at)}</p></div>
+            <div key={a.id} className="border-t mt-3 pt-3"><p className="font-semibold">{a.title}</p><p className="text-sm text-slate-600">{a.message}</p><p className="text-xs text-slate-500">{fmtDate(a.created_at)}</p></div>
           ))}
         </div>
       </div>

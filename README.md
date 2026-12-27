@@ -48,6 +48,10 @@ See [ARCHITECTURE.md](ARCHITECTURE.md). Frontend talks only to Supabase via the 
 `register_for_event` locks the event row (`SELECT … FOR UPDATE`), counts confirmed+attended seats, then confirms or waitlists. Two simultaneous requests for the last seat serialize on the row lock — overbooking is impossible. `cancel_event_registration` locks, cancels, and promotes the oldest waitlisted student in the same transaction.
 
 ## Security & RLS
+Secrets: the client only ever holds the publishable key. The database password, `service_role` and
+`sb_secret_...` keys stay out of the repo; the DB password lives in the gitignored `.secrets/`
+file, and rotation is documented in [SETUP_FOR_BEGINNERS.md](SETUP_FOR_BEGINNERS.md#rotating-the-database-password).
+
 RLS on every table. Students manage only their own data; organizers only their own events; admins via `admin_set_role`. Direct writes to registrations/notifications/audit are denied — RPCs only. No service-role key in frontend.
 
 ## Setup

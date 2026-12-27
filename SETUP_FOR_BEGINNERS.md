@@ -52,3 +52,28 @@ npm run test         # 36 automated tests
 npm run verify:live  # 15 live end-to-end checks (needs SUPABASE_URL + SUPABASE_KEY)
 ```
 Then walk the [TESTING.md](TESTING.md) checklist and record the demo video using [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+
+## Rotating the database password
+
+The SQL connector and `psql` connect as the `postgres` role, which on Supabase is **not** a
+superuser — so `ALTER ROLE postgres WITH PASSWORD ...` fails with
+`permission denied to alter role`. The password can only be changed from the dashboard:
+
+1. Supabase Dashboard → **Project Settings → Database → Reset database password**.
+2. Paste the 32-character value stored in `.secrets/db-password.txt` (gitignored, not committed).
+3. Verify from this repo:
+
+```bash
+bash scripts/check-db-connection.sh
+```
+
+It tests both pooler ports (session 5432 and transaction 6543) and exits non-zero until the new
+password is the active one.
+
+**Why it matters:** the project ref is public (it ships in the frontend bundle), so the pooler
+endpoint is known to anyone. A guessable password is therefore the only thing protecting direct
+database access. The web app itself never uses this password — it goes through the publishable key,
+JWT auth and RLS — so rotation does not break the running app.
+
+**Never** put the database password, the `service_role` key, or any `sb_secret_...` key in the
+frontend or in `.env`.

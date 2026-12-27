@@ -1,10 +1,11 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import ErrorBoundary from './ErrorBoundary'
 import NotFound from '../pages/NotFound'
 import ErrorState from './ErrorState'
 import { CardGridSkeleton } from './Skeleton'
+import { ToastProvider, useToast } from './Toast'
 
 function Boom(): never {
   throw new Error('kaboom')
@@ -82,5 +83,30 @@ describe('routing', () => {
   it('still matches a known route', () => {
     render(<Harness path="/" />)
     expect(screen.getByText('home page')).toBeTruthy()
+  })
+})
+
+describe('Toasts', () => {
+  it('renders a message pushed through the hook and can be dismissed', async () => {
+    function Trigger() {
+      const toast = useToast()
+      return <button onClick={() => toast.push('Saved!', 'success')}>fire</button>
+    }
+    render(<ToastProvider><Trigger /></ToastProvider>)
+    screen.getByRole('button', { name: 'fire' }).click()
+    expect(await screen.findByText('Saved!')).toBeTruthy()
+    screen.getByRole('button', { name: /Dismiss/i }).click()
+    await waitFor(() => expect(screen.queryByText('Saved!')).toBeNull())
+  })
+
+  it('is safe to use without a provider (tests, isolated stories)', () => {
+    let api: ReturnType<typeof useToast> | undefined
+    function Orphan() {
+      api = useToast()
+      return <p>orphan ok</p>
+    }
+    render(<Orphan />)
+    expect(() => api?.push('no provider')).not.toThrow()
+    expect(screen.getByText('orphan ok')).toBeTruthy()
   })
 })

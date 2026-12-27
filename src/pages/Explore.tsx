@@ -4,6 +4,7 @@ import EventCard from '../components/EventCard'
 import { CATEGORIES, attachSeatCounts, isUpcoming, type EventRow } from '../lib/types'
 import { CardGridSkeleton } from '../components/Skeleton'
 import ErrorState from '../components/ErrorState'
+import { fetchWithRetry } from '../lib/retry'
 
 export default function Explore() {
   const [events, setEvents] = useState<EventRow[]>([])
@@ -16,7 +17,9 @@ export default function Explore() {
 
   async function load() {
     setLoading(true); setError('')
-    const { data, error } = await supabase.from('events').select('*').eq('status', 'published').order('start_at', { ascending: true })
+    // Transient failures (dropped wifi on campus) are retried with backoff before showing an error.
+    const { data, error } = await fetchWithRetry(() =>
+      supabase.from('events').select('*').eq('status', 'published').order('start_at', { ascending: true }))
     if (error) { setError(error.message); setLoading(false); return }
     setEvents(await attachSeatCounts((data as EventRow[]) ?? []))
     setLoading(false)

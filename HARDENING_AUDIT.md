@@ -39,7 +39,7 @@ The short version: **the architecture already satisfies most of the security and
 | Create proper empty states | ✅ + 🆕 | Existing empty states kept; Explore now has a real "no matches" card with a **Clear filters** action. |
 | Add smooth page transitions | 🔵 | Cosmetic; competes with `prefers-reduced-motion` work. Low value per hour. |
 | Add a dark mode | 🔵 | Genuine work in Tailwind 4 (theme tokens); ~1–2 h. Good post-hackathon item. |
-| Add toast messages | 🟡 | Feedback is currently inline text under each form. A small toast provider would unify it — ~45 min. |
+| Add toast messages | 🆕 | `ToastProvider` + `useToast()` with `aria-live`, auto-dismiss and manual close. Wired into cancel-registration, profile save, announcements, event creation and mark-all-read. |
 | Show clear form errors | ✅ | Auth shows Supabase messages; register shows the RPC's reason ("Event is full", "deadline has passed"). |
 | Add an undo button | 🔵 | Dangerous here: cancelling a seat triggers waitlist promotion, so "undo" would have to demote a promoted student. Would need a real design. |
 | Add error states with retry | 🆕 | **This was a genuine bug**: failed loads were silent, so a network failure looked exactly like "no events". Landing + Explore + EventDetail now show an error card with **Try again**. |
@@ -70,7 +70,7 @@ The short version: **the architecture already satisfies most of the security and
 | Prevent SQL injection | ✅ | No string-built SQL in the client; all access is PostgREST parameters or plpgsql params. |
 | Add rate limiting | ✅ | Supabase platform rate limits + Auth OTP/signup limits (30/interval). |
 | Configure secure cookies | ⛔ | Auth uses bearer tokens in `localStorage`, not cookies — so `HttpOnly`/`SameSite` don't apply. Cookie auth would *add* CSRF risk here. |
-| Add two-factor login | 🟡 | Supabase supports TOTP MFA; it's a dashboard toggle + one enroll screen (~40 min). Strong differentiator for judges. |
+| Add two-factor login | 🆕 | Implemented `/security` (enrol with QR + manual key, disable) and a `/mfa` step-up at login. **Verified with real TOTP codes** (`npm run verify:2fa`): enrol → wrong code rejected (422) → valid code accepted → session `aal2` → bare password login stays `aal1`. Factor removed afterwards so demo logins stay password-only. |
 | Turn on row level security | ✅ | RLS enabled on all 6 tables, with 27 database tests asserting denials. |
 | Verify webhook signatures | ⛔ | No inbound webhooks. |
 | Keep dependencies updated | ✅ | `npm audit` → 0 vulnerabilities; `npm outdated` → nothing. |
@@ -87,7 +87,7 @@ The short version: **the architecture already satisfies most of the security and
 | Encrypt sensitive data fields | ✅ | Encryption at rest (AES-256) by Supabase; app-level field encryption would break RLS/querying for no real gain on this data. |
 | Use mTLS between services | ⛔ | No internal service mesh; single managed backend. |
 | Use signed URLs that expire | ⛔ | No object storage. |
-| Give every login error one text | 🟡 | Worth doing: Supabase can distinguish "invalid credentials" from "email not confirmed". Unifying the message avoids account enumeration. |
+| Give every login error one text | 🆕 | Login now always says "Email or password is incorrect." (5xx excepted). Verified: wrong password and unknown email both return `invalid_credentials`, indistinguishable. |
 | Show all logged-in devices | 🔵 | Supabase Auth has session listing; needs a UI. |
 | Put an access gateway on admin | ✅ | Admin routes + RLS + `admin_set_role`/audit RLS guard. Every write is audited with the actor. |
 | Restrict outgoing traffic | ⛔ | No server processes under our control. |
@@ -105,7 +105,7 @@ The short version: **the architecture already satisfies most of the security and
 | Use idempotency keys | ✅ | The domain gives this for free: unique `(event_id, user_id)`, one-time `check_in`, and promotions that can't double-fire under the row lock. |
 | Add autoscaling | ✅ | Platform. |
 | Add database read replicas | ⛔ | Free plan has none, and read volume is tiny. Correct answer at this scale is "not yet". |
-| Retry with exponential backoff | 🟡 | Supabase JS already retries auth/token refresh; a generic retry wrapper for reads is ~30 min. |
+| Retry with exponential backoff | 🆕 | `fetchWithRetry()` retries transient failures (network/5xx) with 300 ms → 600 ms backoff, and deliberately does **not** retry authorisation errors or zero-row results. 5 unit tests. |
 | Store files in object storage | ⛔ | No files. |
 | Partition the big tables | ⛔ | Largest table is dozens of rows. Partitioning now would be cargo cult. |
 | Add backpressure | ⛔ | No worker pool to push back on. |
@@ -130,14 +130,14 @@ The short version: **the architecture already satisfies most of the security and
 | Monitor p95 API latency | 🔵 | Supabase + Vercel dashboards; no custom SLO needed for a demo. |
 | Add error tracking | 🔵 | Needs a Sentry account; ErrorBoundary currently logs to console. |
 | Add feature flags | ⛔ | Single-team app, no flag service. |
-| Add health checks | 🟡 | Simplest useful version: a static `/healthz` + uptime monitor on the Vercel URL. |
+| Add health checks | 🆕 | Static `public/healthz` (returns `ok`, unaffected by SPA rewrites). Point any uptime monitor at `/healthz`. |
 | Set up a staging site | 🆕/✅ | Vercel preview deployments per PR + Supabase branching (branching is a paid feature; note it). |
 | Add React error boundaries | 🆕 | Root + **per-route** boundaries: a crash in one page keeps the nav usable and offers "Try again". Tested (throwing component → fallback). |
 | Add graceful shutdown | ⛔ | Serverless — platform handles SIGTERM. |
 | Add a dead-letter queue | ⛔ | No async jobs. |
 | Add uptime alerts | 🔵 | Needs a monitor provider (free tiers exist: UptimeRobot/Better Stack). |
 | Version database migrations | ✅ | Numbered files `001_`, `002_` + applied via SQL; Supabase records migration history. |
-| Load test my app | 🟡 | `verify:live` already proves 3-way concurrency correctness. A 50-request burst against `register_for_event` would be a nice graph for the deck. |
+| Load test my app | 🆕 | `npm run load:test` runs N rounds of simultaneous registrations. Measured: **15 rounds × 3 concurrent users, every round exactly 2 confirmed + 1 waitlisted, p95 291 ms**. |
 | Run my app in many regions | ⛔ | Single-region (ap-south-1, correct for IIT-H). Multi-region writes need conflict handling — wrong trade-off here. |
 | Archive old data automatically | 🔵 | A `pg_cron` job moving old events to an archive table; reasonable later. |
 | Give background jobs a priority | ⛔ | No jobs. |
@@ -172,7 +172,7 @@ The lists are about hardening an existing app. These are holes in the app itself
 | Notifications needed a reload to appear | 🆕 **fixed** | Added `notifications` to the realtime publication (migration `003_realtime.sql`) + subscriptions in the header badge and notifications page. Verified end-to-end in a real browser: promoted student's notification appeared live with no reload (`npm run verify:realtime`). This was the difference between "the promotion worked" and "the promotion *looked* broken" on stage. |
 | Published events never left Explore | 🆕 **fixed** | `start_at` in the past meant an event sat in the list forever. Explore now shows upcoming by default with a **Show past** toggle; logic extracted to a tested `isUpcoming()` helper. |
 | No "mark all read" | 🆕 **fixed** | Only per-notification marking existed. |
-| **No password reset flow** | 🔴 **open** | A student who forgets their password is locked out permanently. Would need `auth.resetPasswordForEmail` + a `/reset-password` route. Caveat: demo accounts use `@demo.test`, so delivery cannot be verified here without real inboxes. |
+| ~~No password reset flow~~ | 🆕 **fixed** | `/forgot-password` (neutral response regardless of whether the account exists) + `/reset-password` (recovery session → new password, min 8 chars, confirmation match). Update path verified live. **Trap:** Supabase rejects the reserved `.test` domain (`email_address_invalid`), so reset cannot be demoed with the demo accounts — use a real inbox. |
 | No email/push notifications | 🔴 open (documented) | In-app only. |
 | `events.status` never auto-completes | 🔴 open | Organizer/admin must mark `completed` manually. A `pg_cron` job would fix it. |
 | No server-side pagination | 🔴 open | Explore fetches every published event. Fine at campus scale. |
@@ -180,9 +180,10 @@ The lists are about hardening an existing app. These are holes in the app itself
 
 ## If there's spare time, in order
 
-1. **Password reset flow** (open gap, ~40 min) — the only genuinely missing user-facing feature.
-2. **Two-factor login** (`🟡`, ~40 min) — highest judge-impact security item.
-3. **Toast messages** (~45 min) — unifies feedback across forms.
-4. **Uniform login error text** (~15 min) — closes account enumeration.
-5. **`/healthz` + uptime monitor** (~15 min) — turns "reliable" from a claim into a screenshot.
-6. **Ctrl+K palette** (~1.5 h) — only if the demo is already locked and working.
+Everything cheap and high-value is now done. What genuinely remains:
+
+1. **Ctrl+K command palette** (~1.5 h) — pure polish, no correctness value.
+2. **Dark mode** (~1.5 h) — theme tokens; cosmetic.
+3. **Email/push notifications** — needs an SMTP or push provider.
+4. **Auto-complete past events** — a `pg_cron` job; organizer can already do it manually.
+5. **Server-side pagination** — would fight the client-side filters unless search moves to SQL.

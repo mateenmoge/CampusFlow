@@ -5,6 +5,7 @@ import EventCard from '../components/EventCard'
 import { attachSeatCounts, type EventRow } from '../lib/types'
 import { CardGridSkeleton } from '../components/Skeleton'
 import ErrorState from '../components/ErrorState'
+import { fetchWithRetry } from '../lib/retry'
 
 export default function Landing() {
   const [events, setEvents] = useState<EventRow[]>([])
@@ -12,7 +13,8 @@ export default function Landing() {
   const [error, setError] = useState('')
   async function load() {
     setLoading(true); setError('')
-    const { data, error } = await supabase.from('events').select('*').eq('status', 'published').order('start_at', { ascending: true }).limit(6)
+    const { data, error } = await fetchWithRetry(() =>
+      supabase.from('events').select('*').eq('status', 'published').order('start_at', { ascending: true }).limit(6))
     if (error) { setError(error.message); setLoading(false); return }
     setEvents(await attachSeatCounts((data as EventRow[]) ?? []))
     setLoading(false)

@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { attachSeatCounts, fmtDate, seatsLeft, type Announcement, type EventRow, type RegisterResult } from '../lib/types'
 import ErrorState from '../components/ErrorState'
+import { fetchWithRetry } from '../lib/retry'
 import { Link } from 'react-router-dom'
 
 function NotFoundInline() {
@@ -34,8 +35,8 @@ export default function EventDetail() {
     setLoading(true); setLoadError(''); setNotFound(false)
     // Fired together instead of in sequence: seat counts and announcements do not depend on each other.
     const [evRes, annRes] = await Promise.all([
-      supabase.from('events').select('*').eq('id', id).single(),
-      supabase.from('event_announcements').select('*').eq('event_id', id).order('created_at', { ascending: false }),
+      fetchWithRetry(() => supabase.from('events').select('*').eq('id', id).single(), { retries: 1 }),
+      fetchWithRetry(() => supabase.from('event_announcements').select('*').eq('event_id', id).order('created_at', { ascending: false })),
     ])
     if (evRes.error) {
       // PGRST116 = "0 rows": the event genuinely isn't visible to this user (RLS or deleted).

@@ -12,8 +12,20 @@ export function Login() {
     e.preventDefault(); setErr(''); setBusy(true)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     setBusy(false)
-    if (error) setErr(error.message)
-    else navigate('/dashboard')
+    if (error) {
+      // One message for every credential failure: distinguishing "no such account"
+      // from "wrong password" would let anyone enumerate campus email addresses.
+      const credentialFailure = !error.status || error.status < 500
+      setErr(credentialFailure ? 'Email or password is incorrect.' : 'Sign-in is temporarily unavailable. Try again shortly.')
+      return
+    }
+    // If this account has 2FA enrolled, the session is only aal1 — ask for the code.
+    const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (aal.data && aal.data.nextLevel === 'aal2' && aal.data.currentLevel !== 'aal2') {
+      navigate('/mfa')
+      return
+    }
+    navigate('/dashboard')
   }
   return (
     <div className="max-w-md mx-auto card p-6">
@@ -24,7 +36,10 @@ export function Login() {
         {err && <p className="text-sm text-red-600">{err}</p>}
         <button className="btn-primary w-full" disabled={busy}>{busy ? 'Logging in…' : 'Login'}</button>
       </form>
-      <p className="text-sm mt-4">No account? <Link className="text-blue-700 font-semibold" to="/register">Sign up</Link></p>
+      <div className="mt-4 flex items-center justify-between text-sm">
+        <Link className="text-blue-700 font-semibold" to="/forgot-password">Forgot password?</Link>
+        <span>No account? <Link className="text-blue-700 font-semibold" to="/register">Sign up</Link></span>
+      </div>
     </div>
   )
 }

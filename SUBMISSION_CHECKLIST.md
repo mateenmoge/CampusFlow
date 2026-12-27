@@ -11,7 +11,7 @@ Status as of the last verification run. `[x]` = done and verified, `[ ]` = outst
 - [x] Migrations `001_initial.sql` + `002_seat_counts.sql` applied to the live project
 - [x] Seed: 5 demo events, idempotent, relative dates
 - [x] Demo accounts (student / student2 / student3 / organizer / admin)
-- [x] `npm run test` → 47 passing (27 database, 20 frontend)
+- [x] `npm run test` → 54 passing (27 database, 27 frontend)
 - [x] `npm run verify:live` → 15/15 against the live backend, incl. 3-way race for 2 seats
 - [x] `npm run verify:realtime` → pass: promotion notification arrives with no reload
 - [x] `npm run build` → strict typecheck + production bundle
@@ -57,8 +57,9 @@ Status as of the last verification run. `[x]` = done and verified, `[ ]` = outst
 ## 3. Optional polish (not required for a working submission)
 
 - [x] Mobile viewport screenshots (390px — `13/14-mobile-*.png`)
-- [ ] **Password reset flow** — the only missing user-facing feature (see HARDENING_AUDIT.md)
-- [ ] Two-factor login (Supabase TOTP, ~40 min) — highest-value security item left
+- [x] Password reset flow (`/forgot-password` → `/reset-password`)
+- [x] Two-factor login (TOTP, verified with real codes)
+- [x] Toasts, uniform login errors, retry with backoff, `/healthz`, load test
 - [ ] Toast messages, uniform login error text, `/healthz` — see [HARDENING_AUDIT.md](HARDENING_AUDIT.md)
 - [ ] Real-device QR camera scan (desktop browser verified; camera path needs a phone)
 - [ ] Email notifications (in-app only today — documented limitation)

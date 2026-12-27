@@ -33,6 +33,7 @@ export default function Layout() {
     { to: '/my-tickets', label: 'My Tickets' },
     { to: '/notifications', label: `Notifications${unread ? ` (${unread})` : ''}` },
     { to: '/profile', label: 'Profile' },
+    { to: '/security', label: 'Security' },
   ]
   if (profile?.role === 'organizer' || profile?.role === 'admin') {
     links.push(

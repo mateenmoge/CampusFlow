@@ -11,7 +11,8 @@ Campus events run on WhatsApp groups (announcements get buried), Google Forms (n
 One connected lifecycle: student discovers → registers (confirmed or waitlisted, atomically) → gets a QR ticket → receives announcements/notifications → organizer scans QR for one-time attendance. Cancellation auto-promotes the oldest waitlisted student. Everything is enforced in Postgres, not in the browser.
 
 ## Features
-- Auth (Supabase email/password), roles: student / organizer / admin (never self-assigned)
+- Auth (Supabase email/password) with **password reset** and optional **TOTP two-factor**
+- Roles: student / organizer / admin (never self-assigned)
 - Event CRUD (draft/published/cancelled/completed), discovery with search + filters
 - Transaction-safe `register_for_event` RPC with row locking — no overbooking
 - QR tickets (backend-generated `CF-…` codes), waitlist promotion on cancel
@@ -67,9 +68,12 @@ npm run dev            # http://localhost:5173
 The UI runs without env vars (public pages render), but login/events need a Supabase project.
 
 ## Tests
-- `npm run test` → **47 passing**: 27 database tests executing the real migrations against Postgres (PGlite/WASM) plus 9 frontend unit/render tests.
+- `npm run test` → **54 passing**: 27 database tests executing the real migrations against Postgres (PGlite/WASM) plus 9 frontend unit/render tests.
 - `npm run verify:live` → **15/15 checks** against the live project, including 3 students racing for 2 seats in parallel (exactly 2 confirmed, 1 waitlisted) and RLS denial checks.
 - `npm run build` → strict typecheck + production bundle.
+- `npm run verify:auth` → 5/5 (no account enumeration, reset mechanics)
+- `npm run verify:2fa` → 6/6 with real TOTP codes
+- `npm run load:test` → 15 races, zero overbooks, p95 291 ms
 - `bash scripts/backup.sh` → verified 52 kB `pg_dump` of the live schema.
 - `npm audit` → 0 vulnerabilities.
 

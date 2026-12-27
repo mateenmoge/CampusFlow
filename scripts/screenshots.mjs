@@ -68,6 +68,14 @@ await page.goto(`${BASE}/my-tickets`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1800)
 await shot('05-my-tickets-qr')
 
+await page.goto(`${BASE}/security`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1200)
+await shot('16-security-2fa')
+
+await page.goto(`${BASE}/forgot-password`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1000)
+await shot('17-forgot-password')
+
 await page.goto(`${BASE}/notifications`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1200)
 await shot('06-notifications')

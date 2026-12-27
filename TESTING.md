@@ -1,6 +1,6 @@
 # CampusFlow Testing
 
-## Automated — 47 passing tests (`npm run test`)
+## Automated — 54 passing tests (`npm run test`)
 
 **`supabase/tests/rpc.test.ts` (27 tests)** — runs the *actual* `supabase/migrations/001_initial.sql` against PGlite (Postgres 17 compiled to WASM) with Supabase-compatible `auth.users` / `auth.uid()` shims, then calls the RPCs as the `authenticated` role so RLS really applies:
 
@@ -24,7 +24,8 @@
 **`src/lib/types.test.ts` (6)** — seat-count math (capacity minus confirmed, clamped at 0, missing counts) + `isUpcoming` past/next/boundary cases.
 **`src/pages/pages.test.tsx` (3)** — jsdom render smoke tests: Landing, Login (email + password inputs), Explore.
 **`src/lib/registrations.test.ts` (3)** — normalizes the PostgREST `events` embed onto `event`.
-**`src/components/components.test.tsx` (8)** — ErrorBoundary renders children, shows a recoverable panel on a thrown error, prefers a custom fallback; NotFound + catch-all routing; ErrorState retry callback; skeleton is announced as `status`.
+**`src/lib/retry.test.ts` (5)** — backoff retries transient failures, gives up after the limit, and never retries auth errors or zero-row results.
+**`src/components/components.test.tsx` (10)** — ErrorBoundary renders children, shows a recoverable panel on a thrown error, prefers a custom fallback; NotFound + catch-all routing; ErrorState retry callback; skeleton is announced as `status`.
 
 `npm run build` — TypeScript strict typecheck + production bundle, routes code-split into separate chunks.
 
@@ -43,6 +44,16 @@ PGlite is single-connection, so real **parallel** contention is verified over HT
 | Check-in | first scan succeeds, second scan rejected |
 | Authorization | student cannot check in; student cannot self-promote (`role` unchanged); admin can change roles |
 | Announcement | notifies active registrants |
+
+### Auth flows (`npm run verify:auth`) — 5/5
+Password-reset request returns a neutral 200 for unknown addresses (no enumeration); login failures are indistinguishable; `updateUser` accepts a new password (the mechanic `/reset-password` uses); demo credentials restored afterwards.
+**Known trap:** reset for `@demo.test` returns `email_address_invalid` — Supabase rejects the reserved `.test` domain, so this flow cannot be demoed with the demo accounts.
+
+### Two-factor (`npm run verify:2fa`) — 6/6
+Real TOTP codes generated from the enrolled secret (RFC 6238 via `node:crypto`): enrol → wrong code rejected (422) → valid code accepted → session `aal2` → password-only login stays `aal1` → factor removed.
+
+### Load / concurrency (`npm run load:test`)
+15 rounds × 3 simultaneous users against capacity 2: every round exactly 2 confirmed + 1 waitlisted, p95 **291 ms**, zero overbooks.
 
 ### Realtime (`npm run verify:realtime`)
 A real browser opens the promoted student's notifications page, then the confirmed seat is cancelled over the API. The promotion notification must render **without a reload**.

@@ -4,6 +4,7 @@ import { Html5Qrcode } from 'html5-qrcode'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { CATEGORIES, attachSeatCounts, fmtDate, type EventRow, type Registration } from '../lib/types'
+import { useToast } from '../components/Toast'
 
 export function OrganizerDashboard() {
   const { profile } = useAuth()
@@ -36,6 +37,7 @@ const emptyForm = { title: '', description: '', category: 'Technical', venue: ''
 
 export function CreateEvent() {
   const { profile } = useAuth()
+  const toast = useToast()
   const navigate = useNavigate()
   const [f, setF] = useState(emptyForm)
   const [err, setErr] = useState('')
@@ -43,8 +45,8 @@ export function CreateEvent() {
     e.preventDefault(); setErr('')
     if (!profile) return
     const { error } = await supabase.from('events').insert({ ...f, organizer_id: profile.id, capacity: Number(f.capacity) })
-    if (error) setErr(error.message)
-    else navigate('/organizer/events')
+    if (error) { setErr(error.message); toast.push(error.message, 'error') }
+    else { toast.push(`Event “${f.title}” created.`, 'success'); navigate('/organizer/events') }
   }
   return (
     <div className="max-w-2xl"><h1 className="text-2xl font-bold">Create Event</h1>
@@ -120,6 +122,7 @@ export function EditEvent() {
 
 export function Participants() {
   const { id } = useParams()
+  const toast = useToast()
   const [regs, setRegs] = useState<Registration[]>([])
   const [tab, setTab] = useState<'confirmed' | 'waitlisted' | 'attended'>('confirmed')
   const [title, setTitle] = useState('')
@@ -148,6 +151,7 @@ export function Participants() {
     else {
       const res = data as { success: boolean; message: string }
       setMsg(res.message)
+      toast.push(res.message, res.success ? 'success' : 'error')
       if (res.success) { setTitle(''); setMessage('') }
       load()
     }

@@ -4,7 +4,12 @@ import { AuthProvider } from './context/AuthContext'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import ErrorBoundary from './components/ErrorBoundary'
+import { ToastProvider } from './components/Toast'
 import NotFound from './pages/NotFound'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
+import Security from './pages/Security'
+import MfaVerify from './pages/MfaVerify'
 import Landing from './pages/Landing'
 import { Login, Register } from './pages/Auth'
 import Explore from './pages/Explore'
@@ -47,12 +52,15 @@ function Lazy({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
+      <ToastProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/explore" element={<Explore />} />
             <Route path="/events/:id" element={<EventDetail />} />
             <Route path="/dashboard" element={<ProtectedRoute><Lazy><Dashboard /></Lazy></ProtectedRoute>} />
@@ -60,6 +68,8 @@ export default function App() {
             <Route path="/my-tickets" element={<ProtectedRoute><Lazy><MyTickets /></Lazy></ProtectedRoute>} />
             <Route path="/notifications" element={<ProtectedRoute><Lazy><NotificationsPage /></Lazy></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><Lazy><ProfilePage /></Lazy></ProtectedRoute>} />
+            <Route path="/security" element={<ProtectedRoute><Lazy><Security /></Lazy></ProtectedRoute>} />
+            <Route path="/mfa" element={<MfaVerify />} />
             <Route path="/organizer" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><OrganizerDashboard /></Lazy></ProtectedRoute>} />
             <Route path="/organizer/create" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><CreateEvent /></Lazy></ProtectedRoute>} />
             <Route path="/organizer/events" element={<ProtectedRoute roles={['organizer', 'admin']}><Lazy><ManageEvents /></Lazy></ProtectedRoute>} />
@@ -74,6 +84,7 @@ export default function App() {
           </Route>
         </Routes>
       </BrowserRouter>
+      </ToastProvider>
     </AuthProvider>
   )
 }

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import EventCard from '../components/EventCard'
 import { attachSeatCounts, normalizeRegistrations } from '../lib/types'
+import { useToast } from '../components/Toast'
 import { fmtDate, type EventRow, type Notification, type Registration } from '../lib/types'
 
 export function Dashboard() {
@@ -41,6 +42,7 @@ export function Dashboard() {
 
 export function MyRegistrations() {
   const { profile } = useAuth()
+  const toast = useToast()
   const [regs, setRegs] = useState<Registration[]>([])
   const [msg, setMsg] = useState('')
   async function load() {
@@ -52,7 +54,9 @@ export function MyRegistrations() {
   async function cancel(id: string) {
     if (!confirm('Cancel this registration? If confirmed, the oldest waitlisted student will be promoted.')) return
     const { data, error } = await supabase.rpc('cancel_event_registration', { p_registration_id: id })
-    setMsg(error ? error.message : (data as { message?: string })?.message ?? 'Cancelled.')
+    const message = error ? error.message : (data as { message?: string })?.message ?? 'Cancelled.'
+    setMsg(message)
+    toast.push(message, error ? 'error' : 'success')
     load()
   }
   return (
@@ -93,6 +97,7 @@ export function MyTickets() {
 
 export function NotificationsPage() {
   const { profile } = useAuth()
+  const toast = useToast()
   const [items, setItems] = useState<Notification[]>([])
   async function load() {
     if (!profile) return
@@ -116,6 +121,7 @@ export function NotificationsPage() {
     if (!profile) return
     await supabase.from('notifications').update({ read_at: new Date().toISOString() })
       .eq('user_id', profile.id).is('read_at', null)
+    toast.push('All notifications marked as read.', 'success')
     load()
   }
   return (
@@ -136,6 +142,7 @@ export function NotificationsPage() {
 
 export function ProfilePage() {
   const { profile, refreshProfile } = useAuth()
+  const toast = useToast()
   const [name, setName] = useState(profile?.full_name ?? '')
   const [dept, setDept] = useState(profile?.department ?? '')
   const [msg, setMsg] = useState('')
@@ -143,7 +150,9 @@ export function ProfilePage() {
   async function save() {
     if (!profile) return
     const { error } = await supabase.from('profiles').update({ full_name: name, department: dept || null }).eq('id', profile.id)
-    setMsg(error ? error.message : 'Profile updated.'); refreshProfile()
+    setMsg(error ? error.message : 'Profile updated.')
+    toast.push(error ? error.message : 'Profile updated.', error ? 'error' : 'success')
+    refreshProfile()
   }
   return (
     <div className="max-w-lg"><h1 className="text-2xl font-bold">Profile</h1>

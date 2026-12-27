@@ -103,5 +103,23 @@ await page.goto(`${BASE}/admin/audit`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1500)
 await shot('11-audit-logs')
 
+// 7. 404 catch-all
+await page.goto(`${BASE}/this-page-does-not-exist`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+await shot('12-not-found')
+
+// 8. mobile viewport (sign-out first so the public page is captured)
+await logout()
+const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true })
+await mobile.goto(BASE, { waitUntil: 'networkidle' })
+await mobile.waitForTimeout(1500)
+await mobile.screenshot({ path: `${OUT}/13-mobile-landing.png`, fullPage: true })
+console.log(`saved ${OUT}/13-mobile-landing.png`)
+
+await mobile.goto(`${BASE}/explore`, { waitUntil: 'networkidle' })
+await mobile.waitForTimeout(1500)
+await mobile.screenshot({ path: `${OUT}/14-mobile-explore.png`, fullPage: true })
+console.log(`saved ${OUT}/14-mobile-explore.png`)
+
 await browser.close()
 console.log('done')

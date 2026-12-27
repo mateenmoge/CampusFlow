@@ -11,10 +11,10 @@ Status as of the last verification run. `[x]` = done and verified, `[ ]` = outst
 - [x] Migrations `001_initial.sql` + `002_seat_counts.sql` applied to the live project
 - [x] Seed: 5 demo events, idempotent, relative dates
 - [x] Demo accounts (student / student2 / student3 / organizer / admin)
-- [x] `npm run test` → 36 passing (27 database, 9 frontend)
+- [x] `npm run test` → 44 passing (27 database, 17 frontend)
 - [x] `npm run verify:live` → 15/15 against the live backend, incl. 3-way race for 2 seats
 - [x] `npm run build` → strict typecheck + production bundle
-- [x] `npm run screenshots` → 11 screens in `docs/screenshots/`
+- [x] `npm run screenshots` → 14 screens in `docs/screenshots/` (incl. 404 + mobile viewports)
 - [x] Docs: README, ARCHITECTURE (+ SVG diagram), DEMO_SCRIPT, TESTING, TEAM_TASKS, SETUP_FOR_BEGINNERS
 - [x] Secrets hygiene: publishable key only in the client, `.env` and `.secrets/` gitignored
 - [x] Git history: 5 reasoned commits
@@ -55,7 +55,9 @@ Status as of the last verification run. `[x]` = done and verified, `[ ]` = outst
 
 ## 3. Optional polish (not required for a working submission)
 
-- [ ] Mobile viewport screenshots (only 1440px wide captured so far)
+- [x] Mobile viewport screenshots (390px — `13/14-mobile-*.png`)
+- [ ] Two-factor login (Supabase TOTP, ~40 min) — highest-value security item left
+- [ ] Toast messages, uniform login error text, `/healthz` — see [HARDENING_AUDIT.md](HARDENING_AUDIT.md)
 - [ ] Real-device QR camera scan (desktop browser verified; camera path needs a phone)
 - [ ] Email notifications (in-app only today — documented limitation)
 - [ ] Auto-complete past events (`events.status = 'completed'` is currently a manual action)

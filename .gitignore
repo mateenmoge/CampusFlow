@@ -5,3 +5,4 @@ dist
 
 # local secrets (never commit)
 .secrets/
+.backups/

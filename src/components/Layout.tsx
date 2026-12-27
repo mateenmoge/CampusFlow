@@ -42,6 +42,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <a href="#main" className="skip-link">Skip to main content</a>
       <header className="bg-navy-900 text-white sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
           <Link to="/" className="flex items-center gap-2 font-bold text-lg tracking-tight">
@@ -74,7 +75,7 @@ export default function Layout() {
           </nav>
         )}
       </header>
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
+      <main id="main" tabIndex={-1} className="flex-1 max-w-7xl mx-auto w-full px-4 py-6 outline-none">
         <Outlet />
       </main>
       <footer className="border-t bg-white text-center text-xs text-slate-500 py-4">

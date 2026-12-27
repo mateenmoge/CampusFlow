@@ -3,13 +3,21 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import EventCard from '../components/EventCard'
 import { attachSeatCounts, type EventRow } from '../lib/types'
+import { CardGridSkeleton } from '../components/Skeleton'
+import ErrorState from '../components/ErrorState'
 
 export default function Landing() {
   const [events, setEvents] = useState<EventRow[]>([])
-  useEffect(() => {
-    supabase.from('events').select('*').eq('status', 'published').order('start_at', { ascending: true }).limit(6)
-      .then(async ({ data }) => setEvents(await attachSeatCounts((data as EventRow[]) ?? [])))
-  }, [])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  async function load() {
+    setLoading(true); setError('')
+    const { data, error } = await supabase.from('events').select('*').eq('status', 'published').order('start_at', { ascending: true }).limit(6)
+    if (error) { setError(error.message); setLoading(false); return }
+    setEvents(await attachSeatCounts((data as EventRow[]) ?? []))
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [])
   return (
     <div className="space-y-10">
       <section className="card p-8 md:p-12 bg-gradient-to-br from-blue-900 to-blue-700 text-white">
@@ -22,9 +30,10 @@ export default function Landing() {
       </section>
       <section>
         <h2 className="text-xl font-bold mb-4">Upcoming published events</h2>
-        {events.length === 0 ? <p className="text-slate-500">No events yet. Organizers can create the first one.</p> : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{events.map(e => <EventCard key={e.id} e={e} />)}</div>
-        )}
+        {loading ? <CardGridSkeleton count={3} />
+          : error ? <ErrorState message={error} onRetry={load} />
+          : events.length === 0 ? <p className="text-slate-500">No events yet. Organizers can create the first one.</p>
+          : <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{events.map(e => <EventCard key={e.id} e={e} />)}</div>}
       </section>
       <section className="grid md:grid-cols-3 gap-4">
         {[

@@ -3,6 +3,19 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { attachSeatCounts, fmtDate, seatsLeft, type Announcement, type EventRow, type RegisterResult } from '../lib/types'
+import ErrorState from '../components/ErrorState'
+import { Link } from 'react-router-dom'
+
+function NotFoundInline() {
+  return (
+    <div className="card p-8 text-center max-w-lg mx-auto">
+      <p className="text-3xl">🫥</p>
+      <h1 className="text-lg font-bold mt-2">This event isn’t available</h1>
+      <p className="text-sm text-slate-600 mt-1">It may be unpublished, cancelled, or not open to you.</p>
+      <Link to="/explore" className="btn-primary mt-4">Browse events</Link>
+    </div>
+  )
+}
 
 export default function EventDetail() {
   const { id } = useParams()
@@ -12,14 +25,29 @@ export default function EventDetail() {
   const [result, setResult] = useState<RegisterResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [notFound, setNotFound] = useState(false)
 
   async function load() {
     if (!id) return
-    const { data } = await supabase.from('events').select('*').eq('id', id).single()
-    const [withCounts] = await attachSeatCounts(data ? [data as EventRow] : [])
+    setLoading(true); setLoadError(''); setNotFound(false)
+    // Fired together instead of in sequence: seat counts and announcements do not depend on each other.
+    const [evRes, annRes] = await Promise.all([
+      supabase.from('events').select('*').eq('id', id).single(),
+      supabase.from('event_announcements').select('*').eq('event_id', id).order('created_at', { ascending: false }),
+    ])
+    if (evRes.error) {
+      // PGRST116 = "0 rows": the event genuinely isn't visible to this user (RLS or deleted).
+      if (evRes.error.code === 'PGRST116') setNotFound(true)
+      else setLoadError(evRes.error.message)
+      setLoading(false)
+      return
+    }
+    const [withCounts] = await attachSeatCounts(evRes.data ? [evRes.data as EventRow] : [])
     setEvent(withCounts ?? null)
-    const { data: a } = await supabase.from('event_announcements').select('*').eq('event_id', id).order('created_at', { ascending: false })
-    setAnn((a as Announcement[]) ?? [])
+    setAnn((annRes.data as Announcement[]) ?? [])
+    setLoading(false)
   }
   useEffect(() => { load() }, [id])
 
@@ -33,7 +61,9 @@ export default function EventDetail() {
     load()
   }
 
-  if (!event) return <div className="skeleton h-64" />
+  if (loadError) return <ErrorState message={loadError} onRetry={load} />
+  if (notFound) return <NotFoundInline />
+  if (loading || !event) return <div className="skeleton h-64" />
   const left = seatsLeft(event)
   return (
     <div className="grid lg:grid-cols-3 gap-6">

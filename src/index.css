@@ -20,3 +20,24 @@ body { @apply bg-slate-50 text-slate-900 antialiased; font-family: var(--font-sa
 .label { @apply block text-sm font-medium text-slate-700 mb-1.5; }
 .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 .skeleton { @apply animate-pulse rounded-xl bg-slate-200; }
+
+/* Keyboard focus: visible on every interactive element, invisible for mouse users. */
+:focus-visible { outline: 3px solid var(--color-navy-600); outline-offset: 2px; border-radius: 6px; }
+
+.skip-link {
+  position: absolute; left: 1rem; top: -4rem; z-index: 100;
+  @apply rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white;
+  transition: top 120ms ease;
+}
+.skip-link:focus { top: 1rem; }
+
+/* Respect the OS "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton { animation: none !important; @apply bg-slate-200; }
+}

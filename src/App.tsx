@@ -3,6 +3,8 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
+import ErrorBoundary from './components/ErrorBoundary'
+import NotFound from './pages/NotFound'
 import Landing from './pages/Landing'
 import { Login, Register } from './pages/Auth'
 import Explore from './pages/Explore'
@@ -34,7 +36,12 @@ function Fallback() {
 }
 
 function Lazy({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<Fallback />}>{children}</Suspense>
+  // Each route gets its own boundary: a crash in one page keeps the nav usable.
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={<Fallback />}>{children}</Suspense>
+    </ErrorBoundary>
+  )
 }
 
 export default function App() {
@@ -63,6 +70,7 @@ export default function App() {
             <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><Lazy><UserManagement /></Lazy></ProtectedRoute>} />
             <Route path="/admin/events" element={<ProtectedRoute roles={['admin']}><Lazy><EventManagement /></Lazy></ProtectedRoute>} />
             <Route path="/admin/audit" element={<ProtectedRoute roles={['admin']}><Lazy><AuditLogs /></Lazy></ProtectedRoute>} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </BrowserRouter>

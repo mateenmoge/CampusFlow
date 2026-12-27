@@ -66,11 +66,20 @@ npm run dev            # http://localhost:5173
 The UI runs without env vars (public pages render), but login/events need a Supabase project.
 
 ## Tests
-- `npm run test` → **36 passing**: 27 database tests executing the real migrations against Postgres (PGlite/WASM) plus 9 frontend unit/render tests.
+- `npm run test` → **44 passing**: 27 database tests executing the real migrations against Postgres (PGlite/WASM) plus 9 frontend unit/render tests.
 - `npm run verify:live` → **15/15 checks** against the live project, including 3 students racing for 2 seats in parallel (exactly 2 confirmed, 1 waitlisted) and RLS denial checks.
 - `npm run build` → strict typecheck + production bundle.
+- `bash scripts/backup.sh` → verified 52 kB `pg_dump` of the live schema.
+- `npm audit` → 0 vulnerabilities.
+
+A per-item review of 100+ production-hardening items (what's done, what's deliberately out of scope and why): [HARDENING_AUDIT.md](HARDENING_AUDIT.md).
 
 Details: [TESTING.md](TESTING.md).
+
+## Reliability & security posture
+Error boundaries on every route, retry-able error states, 15 s request timeouts, skeleton loading,
+CSP + HSTS + `X-Frame-Options` headers, keyboard skip link, `prefers-reduced-motion` support.
+Secrets: publishable key only in the client.
 
 ## Limitations
 In-app notifications only (no push/SMS/email configured). No payments. Single-tenant college deployment.

@@ -1,6 +1,6 @@
 # CampusFlow Testing
 
-## Automated — 36 passing tests (`npm run test`)
+## Automated — 44 passing tests (`npm run test`)
 
 **`supabase/tests/rpc.test.ts` (27 tests)** — runs the *actual* `supabase/migrations/001_initial.sql` against PGlite (Postgres 17 compiled to WASM) with Supabase-compatible `auth.users` / `auth.uid()` shims, then calls the RPCs as the `authenticated` role so RLS really applies:
 
@@ -24,6 +24,7 @@
 **`src/lib/types.test.ts` (3)** — seat-count math (capacity minus confirmed, clamped at 0, missing counts).
 **`src/pages/pages.test.tsx` (3)** — jsdom render smoke tests: Landing, Login (email + password inputs), Explore.
 **`src/lib/registrations.test.ts` (3)** — normalizes the PostgREST `events` embed onto `event`.
+**`src/components/components.test.tsx` (8)** — ErrorBoundary renders children, shows a recoverable panel on a thrown error, prefers a custom fallback; NotFound + catch-all routing; ErrorState retry callback; skeleton is announced as `status`.
 
 `npm run build` — TypeScript strict typecheck + production bundle, routes code-split into separate chunks.
 
@@ -48,6 +49,15 @@ Run it yourself:
 ```bash
 SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=sb_publishable_... npm run verify:live
 ```
+
+### Outage behaviour (manual)
+| Scenario | Expected |
+|---|---|
+| Disconnect the network, load Explore | Error card with **Try again** (not "no events") |
+| Block `*.supabase.co` in devtools, load an event | Error card, nav still usable |
+| Visit `/garbage-path` | 404 page with links home |
+| Throttle to Slow 3G | Skeleton cards, no layout jump when data lands |
+| Tab through the header | Skip link appears first, focus rings always visible |
 
 ### Still manual
 Visual/UX review (`npm run screenshots` renders the pages for inspection) and cross-browser QR camera scanning, which needs a real device with a camera.

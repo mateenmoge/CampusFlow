@@ -22,6 +22,8 @@ One connected lifecycle: student discovers → registers (confirmed or waitliste
 React 19 + TypeScript + Vite + Tailwind CSS 4 · React Router · Supabase (Postgres, Auth, RLS, RPC) · qrcode.react · html5-qrcode · Vercel
 
 ## Architecture
+![CampusFlow architecture](docs/architecture.svg)
+
 See [ARCHITECTURE.md](ARCHITECTURE.md). Frontend talks only to Supabase via the publishable key + RLS. All sensitive writes go through `SECURITY DEFINER` RPC functions with a locked `search_path`.
 
 ## Database
@@ -39,11 +41,13 @@ See [SETUP_FOR_BEGINNERS.md](SETUP_FOR_BEGINNERS.md) for step-by-step Supabase +
 ```bash
 npm install
 cp .env.example .env   # fill VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY
-npm run dev
+npm run dev            # http://localhost:5173
 ```
 
+The UI runs without env vars (public pages render), but login/events need a Supabase project.
+
 ## Tests
-`npm run test` (unit) + manual checklist in [TESTING.md](TESTING.md).
+`npm run test` → **25 passing**, including 19 database tests that execute the real migration against Postgres (PGlite/WASM): capacity, waitlist, atomic promotion, one-time check-in, role guards, audit logs and RLS denials. `npm run build` → typecheck + production build verified. Details and the live concurrency check: [TESTING.md](TESTING.md).
 
 ## Limitations
 In-app notifications only (no push/SMS/email configured). No payments. Single-tenant college deployment.

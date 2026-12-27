@@ -25,7 +25,7 @@ update public.profiles set role = 'organizer' where email = 'organizer@demo.test
 (First admin must be promoted via SQL — the app only allows admins to grant roles afterwards.)
 
 ## 5. Seed demo events
-In SQL Editor, insert events owned by the organizer (see `supabase/seed.sql` for the 5 demo titles). Use relative dates (`now() + interval '7 days'`) so they never expire.
+Sign up `organizer@demo.test` in the app first, then open `supabase/seed.sql`, run it in the SQL Editor. It looks the organizer up by email (no UUID editing), promotes them to organizer, and inserts 5 demo events with relative dates so they never expire. Re-running it is safe.
 
 ## 6. Deploy on Vercel
 1. Push to GitHub. Import repo in Vercel.

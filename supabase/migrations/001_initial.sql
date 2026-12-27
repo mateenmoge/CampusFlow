@@ -1,7 +1,7 @@
 -- CampusFlow — initial schema, RLS, and transactional RPC functions
 -- Run in Supabase SQL Editor or via `supabase db push`.
-
-create extension if not exists pgcrypto;
+-- Uses only core Postgres functions (no extensions), so RPCs resolve correctly
+-- inside SECURITY DEFINER functions with a locked search_path.
 
 -- ============ TABLES ============
 create table public.profiles (
@@ -169,6 +169,12 @@ create policy "notif_delete" on public.notifications for delete using (user_id =
 create policy "audit_select" on public.audit_logs for select using (public.is_admin());
 create policy "audit_no_write" on public.audit_logs for insert with check (false);
 
+-- Ticket codes: core gen_random_uuid() only — no extension dependency.
+create or replace function public.generate_ticket_code()
+returns text language sql volatile as $$
+  select 'CF-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12));
+$$;
+
 -- ============ RPC: register_for_event ============
 create or replace function public.register_for_event(p_event_id uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -176,6 +182,7 @@ declare
   v_user uuid := auth.uid();
   v_event public.events%rowtype;
   v_existing public.event_registrations%rowtype;
+  v_existing_id uuid;          -- explicit: FOUND is clobbered by later SELECTs
   v_occupied int;
   v_ticket text;
   v_pos int;
@@ -190,7 +197,8 @@ begin
   if now() > v_event.registration_closes_at then return jsonb_build_object('success', false, 'message', 'Registration deadline has passed.'); end if;
 
   select * into v_existing from public.event_registrations where event_id = p_event_id and user_id = v_user;
-  if found and v_existing.status in ('confirmed','waitlisted','attended') then
+  v_existing_id := v_existing.id;   -- NULL when this user has never registered
+  if v_existing_id is not null and v_existing.status in ('confirmed','waitlisted','attended') then
     return jsonb_build_object('success', false, 'message', 'You already have an active registration for this event.', 'status', v_existing.status, 'registration_id', v_existing.id, 'ticket_code', v_existing.ticket_code);
   end if;
 
@@ -198,27 +206,38 @@ begin
     where event_id = p_event_id and status in ('confirmed','attended');
 
   if v_occupied < v_event.capacity then
-    v_ticket := 'CF-' || upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 12));
-    if found then
-      update public.event_registrations set status = 'confirmed', ticket_code = v_ticket, checked_in_at = null
-        where id = v_existing.id returning id into v_existing.id;
+    v_ticket := public.generate_ticket_code();
+    if v_existing_id is not null then
+      -- Re-registering after a cancellation: reuse the row (unique event_id+user_id).
+      update public.event_registrations
+         set status = 'confirmed', ticket_code = v_ticket, checked_in_at = null
+       where id = v_existing_id
+      returning id into v_existing_id;
     else
       insert into public.event_registrations (event_id, user_id, status, ticket_code)
-      values (p_event_id, v_user, 'confirmed', v_ticket) returning id into v_existing.id;
+      values (p_event_id, v_user, 'confirmed', v_ticket)
+      returning id into v_existing_id;
     end if;
     insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
-      values (v_user, 'registration_confirmed', 'event_registrations', v_existing.id, jsonb_build_object('event_id', p_event_id));
-    return jsonb_build_object('success', true, 'status', 'confirmed', 'message', 'Registration confirmed. Your QR ticket is ready.', 'registration_id', v_existing.id, 'ticket_code', v_ticket);
+      values (v_user, 'registration_confirmed', 'event_registrations', v_existing_id, jsonb_build_object('event_id', p_event_id));
+    return jsonb_build_object('success', true, 'status', 'confirmed', 'message', 'Registration confirmed. Your QR ticket is ready.', 'registration_id', v_existing_id, 'ticket_code', v_ticket);
   else
-    if found then
-      update public.event_registrations set status = 'waitlisted', ticket_code = null where id = v_existing.id;
+    if v_existing_id is not null then
+      update public.event_registrations
+         set status = 'waitlisted', ticket_code = null
+       where id = v_existing_id;
     else
-      insert into public.event_registrations (event_id, user_id, status) values (p_event_id, v_user, 'waitlisted') returning id into v_existing.id;
+      insert into public.event_registrations (event_id, user_id, status)
+      values (p_event_id, v_user, 'waitlisted')
+      returning id into v_existing_id;
     end if;
-    select count(*) into v_pos from public.event_registrations where event_id = p_event_id and status = 'waitlisted' and created_at <= (select created_at from public.event_registrations where id = v_existing.id);
+    select count(*) into v_pos from public.event_registrations
+      where event_id = p_event_id and status = 'waitlisted'
+        and (created_at, id) < (select created_at, id from public.event_registrations where id = v_existing_id);
+    v_pos := v_pos + 1;
     insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
-      values (v_user, 'registration_waitlisted', 'event_registrations', v_existing.id, jsonb_build_object('event_id', p_event_id, 'position', v_pos));
-    return jsonb_build_object('success', true, 'status', 'waitlisted', 'message', 'Event is full. You are on the waitlist.', 'registration_id', v_existing.id, 'waitlist_position', v_pos);
+      values (v_user, 'registration_waitlisted', 'event_registrations', v_existing_id, jsonb_build_object('event_id', p_event_id, 'position', v_pos));
+    return jsonb_build_object('success', true, 'status', 'waitlisted', 'message', 'Event is full. You are on the waitlist.', 'registration_id', v_existing_id, 'waitlist_position', v_pos);
   end if;
 end; $$;
 
@@ -248,9 +267,9 @@ begin
 
   if v_reg.status = 'confirmed' then
     select * into v_next from public.event_registrations
-      where event_id = v_reg.event_id and status = 'waitlisted' order by created_at asc limit 1 for update;
-    if found then
-      v_ticket := 'CF-' || upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 12));
+      where event_id = v_reg.event_id and status = 'waitlisted' order by created_at asc, id asc limit 1 for update;
+    if v_next.id is not null then
+      v_ticket := public.generate_ticket_code();
       update public.event_registrations set status = 'confirmed', ticket_code = v_ticket where id = v_next.id;
       insert into public.notifications (user_id, event_id, title, message)
         values (v_next.user_id, v_reg.event_id, '🎉 You were promoted!', 'A seat opened up. Your registration for this event is now confirmed and your QR ticket is ready.');
@@ -300,6 +319,13 @@ begin
     values (auth.uid(), 'admin_role_changed', 'profiles', p_user_id, jsonb_build_object('new_role', p_role));
   return jsonb_build_object('success', true, 'message', 'Role updated to ' || p_role || '.');
 end; $$;
+
+-- Table privileges: authenticated can reach tables, but every row is still filtered by RLS.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant select on public.events to anon;
+grant select on public.event_announcements to anon;
+grant usage, select on all sequences in schema public to authenticated;
 
 -- Lock down direct execution: RPCs are the only write path for sensitive ops
 revoke all on function public.register_for_event(uuid) from public;

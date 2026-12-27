@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" width="960" height="620" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#475569"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1d4ed8"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="620" fill="#f8fafc"/>
+  <text x="40" y="48" font-size="24" font-weight="800" fill="#0f172a">CampusFlow — System Architecture</text>
+  <text x="40" y="72" font-size="13" fill="#64748b">React SPA on Vercel · Supabase Postgres with RLS + SECURITY DEFINER RPCs · no custom API server</text>
+
+  <!-- Client -->
+  <rect x="40" y="100" width="250" height="200" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="60" y="130" font-size="14" font-weight="700" fill="#0f172a">Browser — React 19 SPA</text>
+  <text x="60" y="156" font-size="12" fill="#334155">• Landing / Explore / Event detail</text>
+  <text x="60" y="178" font-size="12" fill="#334155">• Student: tickets, notifications</text>
+  <text x="60" y="200" font-size="12" fill="#334155">• Organizer: CRUD + QR scanner</text>
+  <text x="60" y="222" font-size="12" fill="#334155">• Admin: roles, audit logs</text>
+  <rect x="60" y="240" width="210" height="44" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="74" y="258" font-size="11" font-weight="700" fill="#1e40af">publishable key only</text>
+  <text x="74" y="274" font-size="11" fill="#1e40af">no service-role secret in client</text>
+
+  <!-- Arrow client -> supabase -->
+  <line x1="290" y1="200" x2="366" y2="200" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <text x="296" y="193" font-size="9.5" fill="#1d4ed8">HTTPS + JWT</text>
+
+  <!-- Supabase outer -->
+  <rect x="370" y="100" width="550" height="470" rx="16" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="390" y="126" font-size="14" font-weight="800" fill="#065f46">Supabase</text>
+
+  <!-- Auth -->
+  <rect x="392" y="140" width="240" height="86" rx="10" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="406" y="162" font-size="12" font-weight="700" fill="#065f46">Auth (email + password)</text>
+  <text x="406" y="182" font-size="10.5" fill="#334155">signup trigger → profiles row</text>
+  <text x="406" y="198" font-size="10.5" fill="#334155">role always starts as 'student'</text>
+  <text x="406" y="214" font-size="10.5" fill="#334155">organizer/admin granted by admin only</text>
+
+  <!-- RPC -->
+  <rect x="650" y="140" width="250" height="200" rx="10" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="664" y="162" font-size="12" font-weight="700" fill="#065f46">RPC — SECURITY DEFINER</text>
+  <text x="664" y="184" font-size="10.5" fill="#334155">register_for_event(event)</text>
+  <text x="664" y="200" font-size="10.5" fill="#334155">cancel_event_registration(reg)</text>
+  <text x="664" y="216" font-size="10.5" fill="#334155">check_in_registration(event, code)</text>
+  <text x="664" y="232" font-size="10.5" fill="#334155">admin_set_role(user, role)</text>
+  <rect x="664" y="248" width="222" height="76" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="676" y="266" font-size="10.5" font-weight="700" fill="#92400e">SELECT … FOR UPDATE</text>
+  <text x="676" y="284" font-size="10.5" fill="#92400e">event row lock → serialized seat counting</text>
+  <text x="676" y="300" font-size="10.5" fill="#92400e">→ overbooking impossible under</text>
+  <text x="676" y="316" font-size="10.5" fill="#92400e">concurrent requests</text>
+
+  <!-- Tables -->
+  <rect x="392" y="250" width="240" height="230" rx="10" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="406" y="272" font-size="12" font-weight="700" fill="#065f46">Postgres tables + RLS</text>
+  <text x="406" y="294" font-size="10.5" fill="#334155">profiles</text>
+  <text x="406" y="312" font-size="10.5" fill="#334155">events</text>
+  <text x="406" y="330" font-size="10.5" fill="#334155">event_registrations</text>
+  <text x="406" y="348" font-size="10.5" fill="#334155">event_announcements</text>
+  <text x="406" y="366" font-size="10.5" fill="#334155">notifications</text>
+  <text x="406" y="384" font-size="10.5" fill="#334155">audit_logs</text>
+  <rect x="406" y="398" width="212" height="66" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="418" y="416" font-size="10.5" fill="#1e40af">Registrations/notifications/audit:</text>
+  <text x="418" y="432" font-size="10.5" fill="#1e40af">direct INSERT/UPDATE denied by policy —</text>
+  <text x="418" y="448" font-size="10.5" fill="#1e40af">writes happen only through RPCs</text>
+
+  <!-- domain box -->
+  <rect x="392" y="496" width="508" height="56" rx="10" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="406" y="518" font-size="11.5" font-weight="700" fill="#065f46">Domain rule</text>
+  <text x="406" y="534" font-size="10.5" fill="#334155">confirmed + attended occupy a seat · oldest waitlisted promoted on cancel</text>
+  <text x="406" y="550" font-size="10.5" fill="#334155">check-in is one-time (confirmed → attended) · every mutation is audit-logged</text>
+
+  <!-- Flow strip -->
+  <text x="40" y="330" font-size="13" font-weight="800" fill="#0f172a">Registration lifecycle</text>
+
+  <g font-size="11" fill="#0f172a">
+    <rect x="40" y="344" width="148" height="42" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="54" y="362">1. Discover</text><text x="54" y="377" font-size="9.5" fill="#64748b">published events only</text>
+
+    <rect x="40" y="398" width="148" height="42" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="54" y="416">2. Register</text><text x="54" y="431" font-size="9.5" fill="#64748b">register_for_event()</text>
+
+    <rect x="40" y="452" width="148" height="42" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="54" y="470">3. Confirmed?</text><text x="54" y="485" font-size="9.5" fill="#64748b">seat free → confirmed</text>
+
+    <rect x="40" y="506" width="148" height="42" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="54" y="524">4. QR ticket</text><text x="54" y="539" font-size="9.5" fill="#64748b">CF-xxxxxxxxxxxx</text>
+
+    <rect x="40" y="560" width="148" height="42" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="54" y="578">5. Check-in</text><text x="54" y="593" font-size="9.5" fill="#64748b">scan → attended (once)</text>
+
+    <!-- waitlist branch -->
+    <rect x="212" y="452" width="140" height="42" rx="9" fill="#fff7ed" stroke="#fdba74"/>
+    <text x="226" y="470" font-size="10.5">full → waitlisted</text>
+    <text x="226" y="485" font-size="9.5" fill="#9a3412">oldest-first queue</text>
+
+    <rect x="212" y="506" width="140" height="42" rx="9" fill="#fff7ed" stroke="#fdba74"/>
+    <text x="226" y="524" font-size="10.5">someone cancels</text>
+    <text x="226" y="539" font-size="9.5" fill="#9a3412">seat freed atomically</text>
+
+    <rect x="212" y="560" width="140" height="42" rx="9" fill="#fff7ed" stroke="#fdba74"/>
+    <text x="226" y="578" font-size="10.5">auto-promotion</text>
+    <text x="226" y="593" font-size="9.5" fill="#9a3412">+ ticket + notification</text>
+  </g>
+
+  <line x1="114" y1="386" x2="114" y2="398" stroke="#475569" marker-end="url(#arrow)"/>
+  <line x1="114" y1="440" x2="114" y2="452" stroke="#475569" marker-end="url(#arrow)"/>
+  <line x1="114" y1="494" x2="114" y2="506" stroke="#475569" marker-end="url(#arrow)"/>
+  <line x1="114" y1="548" x2="114" y2="560" stroke="#475569" marker-end="url(#arrow)"/>
+  <line x1="188" y1="473" x2="212" y2="473" stroke="#ea580c" marker-end="url(#arrow)"/>
+  <line x1="282" y1="494" x2="282" y2="506" stroke="#ea580c" marker-end="url(#arrow)"/>
+  <path d="M352 581 L364 581 L364 527 L352 527" stroke="#ea580c" stroke-dasharray="4 3" fill="none" marker-end="url(#arrow)"/>
+  <text x="366" y="606" font-size="9" fill="#9a3412">promoted student gets a fresh ticket</text>
+</svg>

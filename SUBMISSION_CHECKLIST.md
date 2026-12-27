@@ -1,0 +1,69 @@
+# CampusFlow — submission checklist
+
+Status as of the last verification run. `[x]` = done and verified, `[ ]` = outstanding.
+
+## 1. Done and verified
+
+- [x] Frontend complete: 19 routes, 3 role experiences (student / organizer / admin), responsive Tailwind UI
+- [x] Postgres schema, RLS on all 6 tables, triggers, seat-count view
+- [x] RPCs: `register_for_event`, `cancel_event_registration`, `check_in_registration`,
+      `publish_announcement`, `mark_no_show`, `admin_set_role`, `event_seat_counts_for`
+- [x] Migrations `001_initial.sql` + `002_seat_counts.sql` applied to the live project
+- [x] Seed: 5 demo events, idempotent, relative dates
+- [x] Demo accounts (student / student2 / student3 / organizer / admin)
+- [x] `npm run test` → 36 passing (27 database, 9 frontend)
+- [x] `npm run verify:live` → 15/15 against the live backend, incl. 3-way race for 2 seats
+- [x] `npm run build` → strict typecheck + production bundle
+- [x] `npm run screenshots` → 11 screens in `docs/screenshots/`
+- [x] Docs: README, ARCHITECTURE (+ SVG diagram), DEMO_SCRIPT, TESTING, TEAM_TASKS, SETUP_FOR_BEGINNERS
+- [x] Secrets hygiene: publishable key only in the client, `.env` and `.secrets/` gitignored
+- [x] Git history: 5 reasoned commits
+
+## 2. Outstanding — needs your account (I cannot do these)
+
+- [ ] **Rotate the database password** (~2 min)
+      Dashboard → Project Settings → Database → Reset database password → paste the value from
+      `.secrets/db-password.txt`. Then `bash scripts/check-db-connection.sh` must print both ports OK.
+      *Currently outstanding: the placeholder string from project creation is still active.*
+
+- [ ] **Push to GitHub** (~3 min) — the repo has no remote yet.
+
+      ```bash
+      cd campusflow
+      git remote add origin https://github.com/<you>/campusflow.git
+      git branch -M main
+      git push -u origin main
+      ```
+
+      Note: `.env` and `.secrets/` are gitignored — confirm with `git ls-files | grep -E '\.env|secrets'`
+      (should print nothing).
+
+- [ ] **Deploy on Vercel** (~5 min)
+      1. Import the GitHub repo, framework preset **Vite**.
+      2. Env vars: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable only).
+      3. Deploy, then send me the domain — I'll set Supabase **Site URL** and redirect allow-list,
+         then re-run `verify:live` against the deployed URL.
+      4. Smoke test on the live URL: log in as `organizer@demo.test`, create an event, register as a student.
+
+- [ ] **Demo video** (2–5 min) — follow `DEMO_SCRIPT.md`; the seeded "Robotics Innovation Challenge"
+      (capacity 2, already full) is set up for the waitlist + auto-promotion beat.
+
+- [ ] **Team names + contributions** in `TEAM_TASKS.md` — replace the A/B/C/D placeholders with real
+      people. I won't invent contributors.
+
+- [ ] **Hackathon portal submission** — repo link, live URL, video link, deck if required.
+
+## 3. Optional polish (not required for a working submission)
+
+- [ ] Mobile viewport screenshots (only 1440px wide captured so far)
+- [ ] Real-device QR camera scan (desktop browser verified; camera path needs a phone)
+- [ ] Email notifications (in-app only today — documented limitation)
+- [ ] Auto-complete past events (`events.status = 'completed'` is currently a manual action)
+- [ ] CI workflow running `npm run test` on push
+
+## 4. Known limitations to state honestly in the demo
+
+- Notifications are in-app only — no email/SMS/push provider configured
+- No payments, no multi-college tenancy
+- True parallel lock contention is verified over HTTP via `verify:live`, not in the PGlite unit suite
+- First admin must be promoted by SQL — by design, roles are never self-assigned

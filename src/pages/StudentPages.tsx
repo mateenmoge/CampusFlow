@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
@@ -403,55 +403,118 @@ export function NotificationsPage() {
   const toast = useToast()
   const [items, setItems] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [realtimeStatus, setRealtimeStatus] = useState<'connecting' | 'subscribed' | 'reconnecting'>('connecting')
+  const requestVersion = useRef(0)
+  const userId = profile?.id
 
-  async function load() {
-    if (!profile) return
-    const { data } = await supabase.from('notifications').select('*').eq('user_id', profile.id).order('created_at', { ascending: false })
+  const load = useCallback(async () => {
+    if (!userId) return
+    const version = ++requestVersion.current
+    const { data, error: loadError } = await supabase.from('notifications').select('*')
+      .eq('user_id', userId).order('created_at', { ascending: false })
+    if (version !== requestVersion.current) return
+    if (loadError) {
+      setError(loadError.message)
+      setLoading(false)
+      return
+    }
+    setError('')
     setItems((data as Notification[]) ?? [])
     setLoading(false)
-  }
-  useEffect(() => {
-    if (!profile) return
-    load()
-    const channel = supabase
-      .channel(`notif-page-${profile.id}`)
-      .on('postgres_changes',
-        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` },
-        load)
-      .subscribe()
-    return () => { supabase.removeChannel(channel) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile])
+  }, [userId])
 
-  async function mark(id: string) { await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id); load() }
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    const channel = supabase
+      .channel(`notif-page-${userId}`)
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+        (payload) => {
+          if (!active) return
+          requestVersion.current++
+          if (payload.eventType === 'DELETE') {
+            const deleted = payload.old
+            if (deleted.user_id === userId && typeof deleted.id === 'string') {
+              setItems((current) => current.filter((item) => item.id !== deleted.id))
+            }
+            return
+          }
+
+          const incoming = payload.new
+          if (!isNotification(incoming) || incoming.user_id !== userId) return
+          setItems((current) => {
+            const byId = new Map(current.map((item) => [item.id, item]))
+            byId.set(incoming.id, incoming)
+            return [...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at))
+          })
+        })
+      .subscribe((status) => {
+        if (!active) return
+        if (status === 'SUBSCRIBED') {
+          setRealtimeStatus('subscribed')
+          void load()
+        } else {
+          setRealtimeStatus('reconnecting')
+        }
+      })
+
+    // Load history immediately; the SUBSCRIBED refresh closes the gap between
+    // this request and joining the Realtime channel.
+    void load()
+    return () => {
+      active = false
+      requestVersion.current++
+      void supabase.removeChannel(channel)
+    }
+  }, [load, userId])
+
+  async function mark(id: string) {
+    const { error: updateError } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id)
+    if (updateError) { toast.push(updateError.message, 'error'); return }
+    void load()
+  }
   async function markAll() {
-    if (!profile) return
-    await supabase.from('notifications').update({ read_at: new Date().toISOString() })
-      .eq('user_id', profile.id).is('read_at', null)
+    if (!userId) return
+    const { error: updateError } = await supabase.from('notifications').update({ read_at: new Date().toISOString() })
+      .eq('user_id', userId).is('read_at', null)
+    if (updateError) { toast.push(updateError.message, 'error'); return }
     toast.push('All notifications marked as read', 'success')
-    load()
+    void load()
   }
 
   const unread = items.filter((n) => !n.read_at).length
 
   return (
-    <div>
+    <div data-realtime-status={realtimeStatus} data-notifications-loaded={!loading}>
       <PageHeader
         title="Notifications"
         description="Announcements, waitlist promotions and registration results. New ones arrive without a reload."
         actions={unread > 0 ? <button className="btn-secondary btn-sm" onClick={markAll}>Mark all read</button> : undefined}
       />
 
+      {realtimeStatus !== 'subscribed' && (
+        <p className="mb-4 text-[12px] text-ink-500" role="status" aria-live="polite">
+          Live updates are {realtimeStatus === 'connecting' ? 'connecting' : 'reconnecting'}. Existing notifications remain available.
+        </p>
+      )}
+      {error && (
+        <div className="notice notice-danger mb-4" role="alert">
+          <span>Couldn’t refresh notification history: {error}</span>
+          <button className="btn-ghost btn-sm ml-2" onClick={() => { void load() }}>Try again</button>
+        </div>
+      )}
       {loading ? (
         <div className="skeleton h-24" />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && error ? null : items.length === 0 ? (
         <div className="card">
           <EmptyState title="Nothing waiting" description="Announcements from organizers and waitlist promotions land here." />
         </div>
       ) : (
         <ul className="divide-y divide-line border-y border-line">
           {items.map((n) => (
-            <li key={n.id} className="py-3.5">
+            <li key={n.id} data-notification-id={n.id} className="py-3.5">
               <div className="flex items-baseline justify-between gap-4">
                 <div className="flex min-w-0 items-baseline gap-2">
                   {!n.read_at && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600" aria-hidden="true" />}
@@ -469,6 +532,16 @@ export function NotificationsPage() {
       )}
     </div>
   )
+}
+
+function isNotification(value: Record<string, unknown>): value is Notification & Record<string, unknown> {
+  return typeof value.id === 'string'
+    && typeof value.user_id === 'string'
+    && (value.event_id === null || typeof value.event_id === 'string')
+    && typeof value.title === 'string'
+    && typeof value.message === 'string'
+    && (value.read_at === null || typeof value.read_at === 'string')
+    && typeof value.created_at === 'string'
 }
 
 /* ------------------------------------------------------------------ */

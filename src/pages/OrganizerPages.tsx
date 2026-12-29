@@ -481,17 +481,23 @@ export function Participants() {
   const [busy, setBusy] = useState(false)
   const [announcing, setAnnouncing] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   async function load() {
     if (!id) return
     const [regRes, evRes] = await Promise.all([
-      supabase.from('event_registrations').select('*, profiles!event_registrations_user_id_fkey(full_name,email)').eq('event_id', id).order('created_at'),
+      supabase.rpc('get_event_participants', { p_event_id: id }),
       supabase.from('events').select('*').eq('id', id).single(),
     ])
-    const rows = ((regRes.data as unknown as Array<Registration & { profiles?: { full_name: string; email: string } }>) ?? [])
-      .map((r) => ({ ...r, user_name: r.profiles?.full_name, user_email: r.profiles?.email }))
-    setRegs(rows)
-    setEvent((evRes.data as EventRow) ?? null)
+    if (regRes.error || evRes.error) {
+      setLoadError(regRes.error?.message ?? evRes.error?.message ?? 'Participants could not be loaded.')
+      setRegs([])
+      setEvent(null)
+    } else {
+      setLoadError('')
+      setRegs((regRes.data as Registration[] | null) ?? [])
+      setEvent((evRes.data as EventRow) ?? null)
+    }
     setLoading(false)
   }
   useEffect(() => { load() /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [id])
@@ -581,6 +587,8 @@ export function Participants() {
           </button>
         </div>
       </div>
+
+      {loadError && <p role="alert" className="notice notice-danger mb-4">{loadError}</p>}
 
       <div className="card overflow-hidden">
         {loading ? (

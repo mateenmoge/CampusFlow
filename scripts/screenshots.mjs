@@ -10,10 +10,11 @@
  */
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
+import { requireDemoPassword } from './demo-credentials.mjs'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:5173'
 const OUT = 'docs/screenshots'
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'CampusFlow@2026'
+const PASSWORD = requireDemoPassword()
 const CHECK_ONLY = process.env.CHECK_ONLY === '1'
 
 mkdirSync(OUT, { recursive: true })

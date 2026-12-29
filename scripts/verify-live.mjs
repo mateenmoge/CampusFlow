@@ -13,9 +13,11 @@
  * Expects the demo accounts created per SETUP_FOR_BEGINNERS.md and an event
  * titled "Robotics Innovation Challenge" with capacity 2.
  */
+import { requireDemoPassword } from './demo-credentials.mjs'
+
 const url = process.env.SUPABASE_URL
 const key = process.env.SUPABASE_KEY
-const password = process.env.DEMO_PASSWORD ?? 'CampusFlow@2026'
+const password = requireDemoPassword()
 
 if (!url || !key) {
   console.error('Set SUPABASE_URL and SUPABASE_KEY (publishable key only).')

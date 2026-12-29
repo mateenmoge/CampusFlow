@@ -10,10 +10,11 @@
  * without an authenticator app.
  */
 import { createHmac } from 'node:crypto'
+import { requireDemoPassword } from './demo-credentials.mjs'
 
 const url = process.env.SUPABASE_URL
 const key = process.env.SUPABASE_KEY
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'CampusFlow@2026'
+const PASSWORD = requireDemoPassword()
 if (!url || !key) {
   console.error('Set SUPABASE_URL and SUPABASE_KEY (publishable key only).')
   process.exit(1)
@@ -104,7 +105,7 @@ const verify = await auth(`/auth/v1/factors/${factorId}/verify`, {
   token,
   body: { challenge_id: challenge.body.id, code },
 })
-check('a valid TOTP code is accepted', verify.status === 200 && Boolean(verify.body.access_token), `code ${code}`)
+check('a valid TOTP code is accepted', verify.status === 200 && Boolean(verify.body.access_token))
 // Decode the JWT payload: the `aal` claim is the authoritative level.
 const aalOf = (jwt) => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).aal
 check('verified session is aal2', verify.body.access_token ? aalOf(verify.body.access_token) === 'aal2' : false,

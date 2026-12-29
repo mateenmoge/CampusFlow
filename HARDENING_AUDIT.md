@@ -71,7 +71,7 @@ The short version: **the architecture already satisfies most of the security and
 | Add rate limiting | ✅ | Supabase platform rate limits + Auth OTP/signup limits (30/interval). |
 | Configure secure cookies | ⛔ | Auth uses bearer tokens in `localStorage`, not cookies — so `HttpOnly`/`SameSite` don't apply. Cookie auth would *add* CSRF risk here. |
 | Add two-factor login | 🆕 | Implemented `/security` (enrol with QR + manual key, disable) and a `/mfa` step-up at login. **Verified with real TOTP codes** (`npm run verify:2fa`): enrol → wrong code rejected (422) → valid code accepted → session `aal2` → bare password login stays `aal1`. Factor removed afterwards so demo logins stay password-only. |
-| Turn on row level security | ✅ | RLS enabled on all 6 tables, with 27 database tests asserting denials. |
+| Turn on row level security | ✅ | RLS enabled on all 6 tables, with 32 database tests asserting denials and scoped access. |
 | Verify webhook signatures | ⛔ | No inbound webhooks. |
 | Keep dependencies updated | ✅ | `npm audit` → 0 vulnerabilities; `npm outdated` → nothing. |
 | Add CSRF protection | ⛔ | Token-in-header auth is not ambient, so CSRF doesn't apply. |

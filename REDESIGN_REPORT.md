@@ -134,11 +134,15 @@ one script: `verify:ui`.
 
 ## 5. Test commands and results (all run after the redesign)
 
+The automated suite now has 63 passing tests. The remote checks listed below are historical
+results from before migration 004; they have not been rerun, and migration 004 is not confirmed
+as applied remotely.
+
 | Command | Result |
 |---|---|
 | `npx tsc -b` | clean — 0 errors |
 | `npm run build` | clean — production bundle built (warns only about chunk size: main 541 kB, organizer chunk 397 kB because of `html5-qrcode`; both lazy) |
-| `npm run test` | **54/54 passing** (6 files: 27 database on PGlite, 27 frontend) |
+| `npm run test` | **63/63 passing** (6 files: 32 database on PGlite, 31 frontend) |
 | `npm run verify:live` | **15/15** against the live project (3-way race for 2 seats, RLS denials, promotion, check-in reuse, escalation attempt) |
 | `npm run verify:auth` | **5/5** (no account enumeration, reset mechanics, credentials restored) |
 | `npm run verify:2fa` | **6/6** with real RFC-6238 codes; factor removed afterwards |
@@ -227,7 +231,7 @@ Debate Competition`, `Robotics Innovation Challenge`, `Entrepreneurship Meetup`)
 **Quality gates**
 - [x] `npx tsc -b` clean
 - [x] `npm run build` clean
-- [x] `npm run test` 54/54
+- [x] `npm run test` 63/63 (latest local result)
 - [x] `npm run verify:live` 15/15 · `verify:auth` 5/5 · `verify:2fa` 6/6 · `verify:realtime` PASS
 - [x] `npm run load:test` zero overbooks (p95 408 ms — last run before the unslop pass; not re-run
       after it, because the pass touched no query or RPC call site)
@@ -237,7 +241,7 @@ Debate Competition`, `Robotics Innovation Challenge`, `Entrepreneurship Meetup`)
 - [x] Docs updated (README, ARCHITECTURE, TESTING, SUBMISSION_CHECKLIST, HARDENING_AUDIT,
       DEMO_SCRIPT, REDESIGN_PLAN) and committed
 - [x] unslop audit applied and credited (see §0); skill vendored at `.agents/skills/unslop/`
-- [x] Visual pass re-verified after it: `tsc` clean · `test` 54/54 · `build` clean ·
+- [x] Visual pass re-verified after it: `tsc` clean · `test` 63/63 · `build` clean ·
       `verify:live` 15/15 · `verify:auth` 5/5 · `verify:2fa` 6/6 · `verify:realtime` PASS ·
       `verify:ui` 17/17 · screenshots 26 + overflow PASS (23 routes × 5 widths) · `lint` 0 errors
 

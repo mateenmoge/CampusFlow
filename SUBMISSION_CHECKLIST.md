@@ -9,17 +9,19 @@ Status as of the last verification run. `[x]` = done and verified, `[ ]` = outst
       responsive at 1440/1280/768/390/360 with no horizontal overflow (audited)
 - [x] Postgres schema, RLS on all 6 tables, triggers, seat-count view
 - [x] RPCs: `register_for_event`, `cancel_event_registration`, `check_in_registration`,
-      `publish_announcement`, `mark_no_show`, `admin_set_role`, `event_seat_counts_for`
-- [x] Migrations `001_initial.sql` + `002_seat_counts.sql` applied to the live project
+      `publish_announcement`, `mark_no_show`, `admin_set_role`, `event_seat_counts_for`,
+      `get_event_participants`
+- [ ] Verify target-project migration status and apply migrations `001_initial.sql` through
+      `005_rpc_privilege_hardening.sql` as appropriate; this audit did not check or change remote state
 - [x] Seed: 5 demo events, idempotent, relative dates
 - [x] Demo accounts (student / student2 / student3 / organizer / admin)
-- [x] `npm run test` → 54 passing (27 database, 27 frontend)
-- [x] `npm run verify:live` → 15/15 against the live backend, incl. 3-way race for 2 seats
-- [x] `npm run verify:realtime` → pass: promotion notification arrives with no reload
-- [x] `npm run verify:ui` → 17/17 browser checks on the redesigned UI (register → QR ticket →
+- [x] `npm run test` → 68 passing (37 database, 31 frontend; locally verified)
+- [x] `npm run verify:live` → historical 15/15 before migration 004; not rerun in this audit
+- [x] `npm run verify:realtime` → historical pass before migration 004; not rerun in this audit
+- [x] `npm run verify:ui` → historical 17/17 before migration 004; not rerun in this audit (register → QR ticket →
       check-in → reuse rejected → cancel with confirmation → admin/role guards)
 - [x] `npm run build` → strict typecheck + production bundle
-- [x] `npm run screenshots` → 25 screens in `docs/screenshots/` + responsive overflow audit (PASS)
+- [x] `npm run screenshots` → 26 screenshots currently present; prior responsive overflow audit passed
 - [x] Docs: README, ARCHITECTURE (+ SVG diagram), DEMO_SCRIPT, TESTING, TEAM_TASKS, SETUP_FOR_BEGINNERS
 - [x] Secrets hygiene: publishable key only in the client, `.env` and `.secrets/` gitignored
 - [x] Git history: 11 reasoned commits
@@ -52,6 +54,8 @@ Status as of the last verification run. `[x]` = done and verified, `[ ]` = outst
 
 - [ ] **Demo video** (2–5 min) — follow `DEMO_SCRIPT.md`; the seeded "Robotics Innovation Challenge"
       (capacity 2, already full) is set up for the waitlist + auto-promotion beat.
+- [ ] **Demo accounts** — disable all public demo accounts or securely rotate their credentials
+      before production; this audit did not alter account passwords or MFA settings.
 
 - [ ] **Team names + contributions** in `TEAM_TASKS.md` — replace the A/B/C/D placeholders with real
       people. I won't invent contributors.

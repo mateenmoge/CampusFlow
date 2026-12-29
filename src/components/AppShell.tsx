@@ -16,18 +16,35 @@ export default function AppShell() {
   useEffect(() => { setOpen(false) }, [location.pathname])
 
   useEffect(() => {
-    if (!profile) return
-    const refresh = () => {
-      supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).is('read_at', null)
-        .then(({ count }) => setUnread(count ?? 0))
+    if (!profile?.id) return
+    let active = true
+    const refresh = async () => {
+      const { count, error } = await supabase.from('notifications').select('id', { count: 'exact', head: true })
+        .eq('user_id', profile.id).is('read_at', null)
+      if (!active) return
+      if (error) {
+        console.error('[CampusFlow] Could not refresh unread notification count.', error)
+        return
+      }
+      setUnread(count ?? 0)
     }
-    refresh()
     const channel = supabase
       .channel(`shell-notifications-${profile.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` }, refresh)
-      .subscribe()
-    return () => { supabase.removeChannel(channel) }
-  }, [profile])
+      .subscribe((status, error) => {
+        if (!active) return
+        if (status === 'SUBSCRIBED') {
+          void refresh()
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error(`[CampusFlow] Notification channel ${status.toLowerCase()}.`, error)
+        }
+      })
+    void refresh()
+    return () => {
+      active = false
+      void supabase.removeChannel(channel)
+    }
+  }, [profile?.id])
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''

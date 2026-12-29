@@ -1,12 +1,12 @@
 # CampusFlow Testing
 
-## Automated — 54 passing tests (`npm run test`)
+## Automated — 68 passing tests (`npm run test`)
 
-**`supabase/tests/rpc.test.ts` (27 tests)** — runs the *actual* `supabase/migrations/001_initial.sql` against PGlite (Postgres 17 compiled to WASM) with Supabase-compatible `auth.users` / `auth.uid()` shims, then calls the RPCs as the `authenticated` role so RLS really applies:
+**`supabase/tests/rpc.test.ts` (37 tests)** — runs migrations `001_initial.sql`, `002_seat_counts.sql`, `004_authorization_privacy.sql`, and `005_rpc_privilege_hardening.sql` against PGlite (Postgres compiled to WASM) with Supabase-compatible `auth.users` / `auth.uid()` shims, then calls SQL as the `authenticated` role so RLS really applies. Realtime publication migration 003 is not executed by PGlite.
 
 | Area | Verified behaviour |
 |---|---|
-| Schema | all 6 tables, all 4 RPC functions created |
+| Schema | all 6 tables and key RPC functions created |
 | Role safety | signup trigger forces `student` even when metadata claims `organizer` |
 | Registration | confirms with a `CF-…` ticket; duplicate rejected |
 | Capacity | full event → `waitlisted` with position 1; occupied never exceeds capacity |
@@ -17,6 +17,9 @@
 | Time window | draft event rejected; past-deadline rejected |
 | Audit | confirmed / waitlisted / cancelled / promoted / checked-in / role-change all logged |
 | RLS | direct INSERT into `event_registrations` rejected; RLS enabled on every table |
+| Event authorization | student event INSERT/UPDATE denied; organizer can create/update own event but cannot update another organizer's event; admin event access retained |
+| Profile privacy | full profile visible to self/admin only; participant names/emails returned only through the scoped event participant RPC |
+| RPC grants | anonymous execution of `get_event_participants` denied; authenticated EXECUTE grant retained |
 | Announcements | organizer posts → announcement row + one notification per confirmed/waitlisted student, audited; students cannot post |
 | No-show | organizer marks a confirmed registrant `no_show`; repeat attempt rejected; students cannot mark others |
 | Seed | `seed.sql` applies, is idempotent, creates 5 published demo events, errors clearly if the organizer is missing |
@@ -25,13 +28,13 @@
 **`src/pages/pages.test.tsx` (3)** — jsdom render smoke tests: Landing, Login (email + password inputs), Explore.
 **`src/lib/registrations.test.ts` (3)** — normalizes the PostgREST `events` embed onto `event`.
 **`src/lib/retry.test.ts` (5)** — backoff retries transient failures, gives up after the limit, and never retries auth errors or zero-row results.
-**`src/components/components.test.tsx` (10)** — ErrorBoundary renders children, shows a recoverable panel on a thrown error, prefers a custom fallback; NotFound + catch-all routing; ErrorState retry callback; skeleton is announced as `status`.
+**`src/components/components.test.tsx` (14)** — includes ProtectedRoute loading, missing-profile fail-closed behavior, student/organizer role denials, and administrator access.
 
 `npm run build` — TypeScript strict typecheck + production bundle, routes code-split into separate chunks.
 
-## Live verification — 15/15 checks passed (`npm run verify:live`)
+## Remote verification — historical results only
 
-PGlite is single-connection, so real **parallel** contention is verified over HTTP against the live project instead. The script signs in the demo accounts, creates a throwaway capacity-2 event, fires three `register_for_event` calls simultaneously with `Promise.all`, and deletes the event afterwards.
+Earlier remote verification reported `verify:live` 15/15, realtime passing, and browser tests passing before migration 004. These results are historical, not current verification. Migrations 004 and 005 have not been checked or confirmed applied on a remote project. The production table-grant/TRUNCATE findings also remain unresolved by these migrations. PGlite is single-connection, so real **parallel** contention requires a disposable Supabase project. Live scripts sign in demo accounts and write test data; do not run them against production.
 
 | Check | Result |
 |---|---|
@@ -46,7 +49,7 @@ PGlite is single-connection, so real **parallel** contention is verified over HT
 | Announcement | notifies active registrants |
 
 ### Auth flows (`npm run verify:auth`) — 5/5
-Password-reset request returns a neutral 200 for unknown addresses (no enumeration); login failures are indistinguishable; `updateUser` accepts a new password (the mechanic `/reset-password` uses); demo credentials restored afterwards.
+Password-reset request returns a neutral 200 for unknown addresses (no enumeration); login failures are indistinguishable; `updateUser` accepts a new password (the mechanic `/reset-password` uses); the account password is restored from the privately supplied `DEMO_PASSWORD`.
 **Known trap:** reset for `@demo.test` returns `email_address_invalid` — Supabase rejects the reserved `.test` domain, so this flow cannot be demoed with the demo accounts.
 
 ### Two-factor (`npm run verify:2fa`) — 6/6
@@ -61,10 +64,10 @@ A real browser opens the promoted student's notifications page, then the confirm
 Verified: **PASS** (screenshot `docs/screenshots/26-realtime-promotion.png`). The throwaway event the
 script creates is now deleted in a cleanup step, so the demo data stays at the 5 seed events.
 
-Run it yourself:
+Run it only against a disposable test project, supplying credentials privately:
 
 ```bash
-SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=sb_publishable_... npm run verify:live
+SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=sb_publishable_... DEMO_PASSWORD=<private-value> npm run verify:live
 ```
 
 ### Outage behaviour (manual)
@@ -107,8 +110,8 @@ SUPABASE_URL=... SUPABASE_KEY=... npm run verify:ui   # terminal 2
 Walks 23 routes × 5 widths (1440 / 1280 / 768 / 390 / 360) for all three roles, asserting
 `documentElement.scrollWidth <= innerWidth` and reporting the widest offending elements.
 
-Last run: **PASS — no horizontal overflow**, 25 screenshots written to `docs/screenshots/`
-(`01`–`26`, including mobile 390/360 and tablet 768). Only console output is the Vite HMR
+Last reported audit: **PASS — no horizontal overflow** (23 routes × 5 widths). There are currently
+26 screenshots in `docs/screenshots/` (`01`–`26`, including mobile 390/360 and tablet 768). Only console output was the Vite HMR
 websocket notice, which does not exist in a production build.
 
 ### Still manual

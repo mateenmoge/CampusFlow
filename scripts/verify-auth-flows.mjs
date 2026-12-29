@@ -10,8 +10,11 @@
  * which cannot receive mail. What is verified is that the request is accepted and
  * that the password-update path works once a recovery session exists.
  */
+import { requireDemoPassword } from './demo-credentials.mjs'
+
 const url = process.env.SUPABASE_URL
 const key = process.env.SUPABASE_KEY
+const password = requireDemoPassword()
 if (!url || !key) {
   console.error('Set SUPABASE_URL and SUPABASE_KEY (publishable key only).')
   process.exit(1)
@@ -60,7 +63,7 @@ check(
 )
 
 // --- 3. the password-update mechanic ResetPassword relies on ---
-const signIn = await post('/auth/v1/token?grant_type=password', { email: 'student3@demo.test', password: 'CampusFlow@2026' })
+const signIn = await post('/auth/v1/token?grant_type=password', { email: 'student3@demo.test', password })
 if (!signIn.body.access_token) {
   check('could sign in to test the update path', false, JSON.stringify(signIn.body))
 } else {
@@ -73,17 +76,17 @@ if (!signIn.body.access_token) {
   })
   check('updateUser accepts a new password (the ResetPassword mechanic)', update.status === 200, `HTTP ${update.status}`)
 
-  // put the demo password back so the documented credentials keep working
+  // Restore the account password supplied through the local environment.
   const restore = await post('/auth/v1/token?grant_type=password', { email: 'student3@demo.test', password: tempPassword })
   const restored = await fetch(`${url}/auth/v1/user`, {
     method: 'PUT',
     headers: { ...headers, Authorization: `Bearer ${restore.body.access_token}` },
-    body: JSON.stringify({ password: 'CampusFlow@2026' }),
+    body: JSON.stringify({ password }),
   })
-  check('demo password restored to the documented value', restored.status === 200, `HTTP ${restored.status}`)
+  check('account password restored', restored.status === 200, `HTTP ${restored.status}`)
 
-  const reLogin = await post('/auth/v1/token?grant_type=password', { email: 'student3@demo.test', password: 'CampusFlow@2026' })
-  check('original demo credentials work again', Boolean(reLogin.body.access_token))
+  const reLogin = await post('/auth/v1/token?grant_type=password', { email: 'student3@demo.test', password })
+  check('supplied credentials work again', Boolean(reLogin.body.access_token))
 }
 
 const failed = results.filter((r) => !r.pass)

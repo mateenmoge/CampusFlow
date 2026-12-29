@@ -19,6 +19,8 @@ const studentA = '22222222-2222-2222-2222-222222222222'
 const studentB = '33333333-3333-3333-3333-333333333333'
 const studentC = '44444444-4444-4444-4444-444444444444'
 const admin = '55555555-5555-5555-5555-555555555555'
+const organizer2 = '66666666-6666-6666-6666-666666666666'
+let authorizedEventId: string
 
 // Run as the real Supabase `authenticated` role so RLS policies actually apply
 // (PGlite's default connection is a superuser, which bypasses RLS).
@@ -26,6 +28,16 @@ async function as(uid: string, sql: string, params: unknown[] = []) {
   await db.exec(`reset role`)
   await db.query(`select set_config('app.uid', $1, false)`, [uid])
   await db.exec(`set role authenticated`)
+  try {
+    return await db.query(sql, params)
+  } finally {
+    await db.exec(`reset role`)
+  }
+}
+
+async function asAnonymous(sql: string, params: unknown[] = []) {
+  await db.exec(`reset role`)
+  await db.exec(`set role anon`)
   try {
     return await db.query(sql, params)
   } finally {
@@ -46,6 +58,7 @@ beforeAll(async () => {
   await db.exec(`
     create role anon;
     create role authenticated;
+    create role service_role;
     create schema if not exists auth;
     create table auth.users (
       id uuid primary key,
@@ -61,6 +74,16 @@ beforeAll(async () => {
     .replace(/create extension if not exists pgcrypto;/i, '')
   await db.exec(migration)
   await db.exec(readFileSync(resolve(__dirname, '../migrations/002_seat_counts.sql'), 'utf8'))
+  await db.exec(readFileSync(resolve(__dirname, '../migrations/004_authorization_privacy.sql'), 'utf8'))
+  await db.exec(`
+    grant execute on function public.admin_set_role(uuid, text) to anon, service_role;
+    grant execute on function public.register_for_event(uuid) to anon, service_role;
+    grant execute on function public.cancel_event_registration(uuid) to anon, service_role;
+    grant execute on function public.check_in_registration(uuid, text) to anon, service_role;
+    grant execute on function public.publish_announcement(uuid, text, text) to anon, service_role;
+    grant execute on function public.mark_no_show(uuid) to anon, service_role;
+  `)
+  await db.exec(readFileSync(resolve(__dirname, '../migrations/005_rpc_privilege_hardening.sql'), 'utf8'))
 })
 
 describe('schema', () => {
@@ -92,6 +115,7 @@ describe('schema', () => {
         'cancel_event_registration',
         'check_in_registration',
         'admin_set_role',
+        'get_event_participants',
       ]),
     )
   })
@@ -121,6 +145,7 @@ describe('event lifecycle', () => {
       [studentB, 'b@demo.test', 'student', 'Student B'],
       [studentC, 'c@demo.test', 'student', 'Student C'],
       [admin, 'admin@demo.test', 'admin', 'Admin'],
+      [organizer2, 'org2@demo.test', 'organizer', 'Organizer Two'],
     ] as const) {
       await db.query(`insert into auth.users (id, email) values ($1,$2)`, [id, email])
       await db.query(`update public.profiles set role = $2, full_name = $3 where id = $1`, [id, role, name])
@@ -137,6 +162,7 @@ describe('event lifecycle', () => {
       return res.rows[0].id
     }
     eventId = await make('AI Workshop', 5)
+    authorizedEventId = eventId
     smallEventId = await make('One Seat Talk', 1)
   })
 
@@ -308,6 +334,192 @@ describe('event lifecycle', () => {
 })
 
 describe('row level security', () => {
+  it('denies student event creation and direct event updates', async () => {
+    await expect(as(studentA, `
+      insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,
+        registration_opens_at, registration_closes_at, capacity, status)
+      values ($1, 'Student event', 'd', 'Technical', 'Hall', now() + interval '5 days',
+        now() + interval '5 days 1 hour', now() - interval '1 day', now() + interval '3 days', 5, 'published')
+      returning id
+    `, [studentA])).rejects.toThrow()
+    const update = await as(studentA,
+      `update public.events set status = 'draft' where id = $1 returning id`,
+      [authorizedEventId],
+    )
+    expect(update.rows).toHaveLength(0)
+    const deletion = await as(studentA,
+      `delete from public.events where id = $1 returning id`,
+      [authorizedEventId],
+    )
+    expect(deletion.rows).toHaveLength(0)
+    const unchanged = await db.query<{ status: string }>(
+      `select status from public.events where id = $1`,
+      [authorizedEventId],
+    )
+    expect(unchanged.rows[0].status).toBe('published')
+  })
+
+  it('lets organizers create and manage only their own events', async () => {
+    const created = await as(organizer, `
+      insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,
+        registration_opens_at, registration_closes_at, capacity, status)
+      values ($1, 'Organizer event', 'd', 'Technical', 'Hall', now() + interval '5 days',
+        now() + interval '5 days 1 hour', now() - interval '1 day', now() + interval '3 days', 5, 'draft')
+      returning id
+    `, [organizer])
+    expect(created.rows).toHaveLength(1)
+    await expect(as(organizer, `
+      insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,
+        registration_opens_at, registration_closes_at, capacity, status)
+      values ($1, 'Misattributed event', 'd', 'Technical', 'Hall', now() + interval '5 days',
+        now() + interval '5 days 1 hour', now() - interval '1 day', now() + interval '3 days', 5, 'draft')
+    `, [organizer2])).rejects.toThrow()
+    const ownUpdate = await as(organizer,
+      `update public.events set title = 'Organizer updated' where id = $1 returning id`,
+      [created.rows[0].id],
+    )
+    expect(ownUpdate.rows).toHaveLength(1)
+    const other = await as(organizer2, `
+      insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,
+        registration_opens_at, registration_closes_at, capacity, status)
+      values ($1, 'Other organizer event', 'd', 'Technical', 'Hall', now() + interval '5 days',
+        now() + interval '5 days 1 hour', now() - interval '1 day', now() + interval '3 days', 5, 'draft')
+      returning id
+    `, [organizer2])
+    const otherUpdate = await as(organizer,
+      `update public.events set status = 'draft' where id = $1 returning id`,
+      [other.rows[0].id],
+    )
+    expect(otherUpdate.rows).toHaveLength(0)
+  })
+
+  it('preserves administrator event management permissions', async () => {
+    const updated = await as(admin,
+      `update public.events set title = 'Admin updated event' where id = $1 returning id`,
+      [authorizedEventId],
+    )
+    expect(updated.rows).toHaveLength(1)
+    const created = await as(admin, `
+      insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,
+        registration_opens_at, registration_closes_at, capacity, status)
+      values ($1, 'Admin event', 'd', 'Technical', 'Hall', now() + interval '5 days',
+        now() + interval '5 days 1 hour', now() - interval '1 day', now() + interval '3 days', 5, 'draft')
+      returning id
+    `, [admin])
+    expect(created.rows).toHaveLength(1)
+    const otherOrganizerEvent = await as(organizer2, `
+      insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,
+        registration_opens_at, registration_closes_at, capacity, status)
+      values ($1, 'Admin delete target', 'd', 'Technical', 'Hall', now() + interval '5 days',
+        now() + interval '5 days 1 hour', now() - interval '1 day', now() + interval '3 days', 5, 'draft')
+      returning id
+    `, [organizer2])
+    const deleted = await as(admin,
+      `delete from public.events where id = $1 returning id`,
+      [otherOrganizerEvent.rows[0].id],
+    )
+    expect(deleted.rows).toHaveLength(1)
+  })
+
+  it('keeps full profile data private to the user and administrators', async () => {
+    const own = await as(studentA, `select id, email from public.profiles where id = $1`, [studentA])
+    expect(own.rows).toHaveLength(1)
+    expect(own.rows[0].email).toBe('a@demo.test')
+
+    const other = await as(studentA, `select id, email from public.profiles where id = $1`, [studentB])
+    expect(other.rows).toHaveLength(0)
+
+    const adminRead = await as(admin, `select id, email from public.profiles where id = $1`, [studentB])
+    expect(adminRead.rows).toHaveLength(1)
+  })
+
+  it('scopes participant profile details to the event organizer or an admin', async () => {
+    const own = await as(organizer, `select * from public.get_event_participants($1)`, [authorizedEventId])
+    expect(own.rows.length).toBeGreaterThan(0)
+
+    await expect(
+      as(organizer2, `select * from public.get_event_participants($1)`, [authorizedEventId]),
+    ).rejects.toThrow(/organizer or an admin/i)
+  })
+
+  it('denies anonymous execution while retaining authenticated function access', async () => {
+    const privileges = await db.query<{ anon_can_execute: boolean; authenticated_can_execute: boolean }>(`
+      select has_function_privilege('anon', 'public.get_event_participants(uuid)', 'EXECUTE') as anon_can_execute,
+             has_function_privilege('authenticated', 'public.get_event_participants(uuid)', 'EXECUTE') as authenticated_can_execute
+    `)
+    expect(privileges.rows[0]).toEqual({
+      anon_can_execute: false,
+      authenticated_can_execute: true,
+    })
+    await expect(
+      asAnonymous(`select * from public.get_event_participants($1)`, [authorizedEventId]),
+    ).rejects.toThrow(/permission denied/i)
+  })
+
+  it('hardens authenticated-only RPC grants without changing authenticated or service-role access', async () => {
+    const signatures = [
+      'public.admin_set_role(uuid, text)',
+      'public.register_for_event(uuid)',
+      'public.cancel_event_registration(uuid)',
+      'public.check_in_registration(uuid, text)',
+      'public.publish_announcement(uuid, text, text)',
+      'public.mark_no_show(uuid)',
+    ]
+
+    for (const signature of signatures) {
+      const privileges = await db.query<{
+        anon_can_execute: boolean
+        authenticated_can_execute: boolean
+        service_role_can_execute: boolean
+      }>(
+        `select has_function_privilege('anon', $1, 'EXECUTE') as anon_can_execute,
+                has_function_privilege('authenticated', $1, 'EXECUTE') as authenticated_can_execute,
+                has_function_privilege('service_role', $1, 'EXECUTE') as service_role_can_execute`,
+        [signature],
+      )
+      expect(privileges.rows[0]).toEqual({
+        anon_can_execute: false,
+        authenticated_can_execute: true,
+        service_role_can_execute: true,
+      })
+    }
+  })
+
+  it('denies anonymous calls to each authenticated-only RPC', async () => {
+    const calls = [
+      `select public.admin_set_role(null::uuid, null::text)`,
+      `select public.register_for_event(null::uuid)`,
+      `select public.cancel_event_registration(null::uuid)`,
+      `select public.check_in_registration(null::uuid, null::text)`,
+      `select public.publish_announcement(null::uuid, null::text, null::text)`,
+      `select public.mark_no_show(null::uuid)`,
+    ]
+
+    for (const call of calls) {
+      await expect(asAnonymous(call)).rejects.toThrow(/permission denied/i)
+    }
+  })
+
+  it('preserves anonymous aggregate counts and participant RPC permissions', async () => {
+    const privileges = await db.query<{
+      anon_counts: boolean
+      authenticated_counts: boolean
+      anon_participants: boolean
+      authenticated_participants: boolean
+    }>(`
+      select has_function_privilege('anon', 'public.event_seat_counts_for(uuid[])', 'EXECUTE') as anon_counts,
+             has_function_privilege('authenticated', 'public.event_seat_counts_for(uuid[])', 'EXECUTE') as authenticated_counts,
+             has_function_privilege('anon', 'public.get_event_participants(uuid)', 'EXECUTE') as anon_participants,
+             has_function_privilege('authenticated', 'public.get_event_participants(uuid)', 'EXECUTE') as authenticated_participants
+    `)
+    expect(privileges.rows[0]).toEqual({
+      anon_counts: true,
+      authenticated_counts: true,
+      anon_participants: false,
+      authenticated_participants: true,
+    })
+  })
+
   it('blocks direct writes to registrations (RPC-only path)', async () => {
     await as(studentA, `select 1`)
     await expect(
@@ -447,6 +659,23 @@ describe('announcements and no-show', () => {
 })
 
 describe('seat availability RPC', () => {
+  it('allows anonymous callers to read aggregate counts for published events', async () => {
+    const ev = await db.query<{ id: string }>(
+      `insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,
+        registration_opens_at, registration_closes_at, capacity, status)
+       values ($1,'Public Aggregate','d','Technical','Hall', now() + interval '4 days', now() + interval '4 days 1 hour',
+        now() - interval '1 day', now() + interval '3 days', 5, 'published') returning id`,
+      [organizer],
+    )
+
+    const result = await asAnonymous(
+      `select * from public.event_seat_counts_for($1)`,
+      [[ev.rows[0].id]],
+    )
+    expect(result.rows).toHaveLength(1)
+    expect(result.rows[0]).toMatchObject({ occupied: 0, waitlisted: 0 })
+  })
+
   it('reports occupied and waitlisted counts for a published event', async () => {
     const ev = await db.query<{ id: string }>(
       `insert into public.events (organizer_id, title, description, category, venue, start_at, end_at,

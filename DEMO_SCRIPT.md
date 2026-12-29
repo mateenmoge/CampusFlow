@@ -1,7 +1,11 @@
 # CampusFlow Demo Script (2–5 min)
 
-Demo logins (all password `CampusFlow@2026`): `student@demo.test`, `student2@demo.test`,
-`student3@demo.test`, `organizer@demo.test`, `admin@demo.test`. The seeded
+Provision demo accounts privately; do not store or share a common password in the repository.
+Scripts that sign in require `DEMO_PASSWORD` in the local environment. Disable these public
+demo accounts or securely rotate their credentials before production.
+
+Demo accounts: `student@demo.test`, `student2@demo.test`, `student3@demo.test`,
+`organizer@demo.test`, `admin@demo.test`. The seeded
 "Robotics Innovation Challenge" has capacity 2 and is already full — perfect for the waitlist beat.
 
 

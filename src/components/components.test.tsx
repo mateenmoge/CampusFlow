@@ -6,6 +6,25 @@ import NotFound from '../pages/NotFound'
 import ErrorState from './ErrorState'
 import { CardGridSkeleton } from './Skeleton'
 import { ToastProvider, useToast } from './Toast'
+import ProtectedRoute from './ProtectedRoute'
+
+const useAuthMock = vi.hoisted(() => vi.fn())
+vi.mock('../context/AuthContext', () => ({ useAuth: useAuthMock }))
+
+function renderProtected(auth: object, roles?: ('student' | 'organizer' | 'admin')[]) {
+  useAuthMock.mockReturnValue(auth)
+  return render(
+    <MemoryRouter initialEntries={['/protected']}>
+      <Routes>
+        <Route path="/protected" element={<ProtectedRoute roles={roles}>
+          <p>protected content</p>
+        </ProtectedRoute>} />
+        <Route path="/dashboard" element={<p>dashboard</p>} />
+        <Route path="/login" element={<p>login</p>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
 
 function Boom(): never {
   throw new Error('kaboom')
@@ -78,6 +97,57 @@ describe('routing', () => {
     render(<Harness path="/this/does/not/exist" />)
     expect(screen.getByText('404')).toBeTruthy()
     expect(screen.queryByText('home page')).toBeNull()
+  })
+
+  describe('ProtectedRoute authorization', () => {
+    it('shows a loading state while authentication is unresolved', () => {
+      renderProtected({ user: null, profile: null, profileError: null, loading: true })
+      expect(screen.getByRole('status', { name: 'Loading your account' })).toBeTruthy()
+    })
+
+    it('fails closed when the authenticated user profile is missing', () => {
+      const refreshProfile = vi.fn()
+      renderProtected({
+        user: { id: 'student-id' },
+        profile: null,
+        profileError: 'profile fetch failed',
+        loading: false,
+        refreshProfile,
+        signOut: vi.fn(),
+      })
+      expect(screen.getByRole('alert').textContent).toMatch(/Protected pages remain locked/)
+      expect(screen.queryByText('protected content')).toBeNull()
+      screen.getByRole('button', { name: 'Try again' }).click()
+      expect(refreshProfile).toHaveBeenCalledOnce()
+    })
+
+    it('denies students organizer/admin pages and organizers admin pages', () => {
+      const student = renderProtected({
+        user: { id: 'student-id' },
+        profile: { role: 'student' },
+        loading: false,
+      }, ['organizer', 'admin'])
+      expect(screen.getByText('dashboard')).toBeTruthy()
+      expect(screen.queryByText('protected content')).toBeNull()
+      student.unmount()
+
+      renderProtected({
+        user: { id: 'organizer-id' },
+        profile: { role: 'organizer' },
+        loading: false,
+      }, ['admin'])
+      expect(screen.getByText('dashboard')).toBeTruthy()
+      expect(screen.queryByText('protected content')).toBeNull()
+    })
+
+    it('allows an administrator through an admin-only route', () => {
+      renderProtected({
+        user: { id: 'admin-id' },
+        profile: { role: 'admin' },
+        loading: false,
+      }, ['admin'])
+      expect(screen.getByText('protected content')).toBeTruthy()
+    })
   })
 
   it('still matches a known route', () => {

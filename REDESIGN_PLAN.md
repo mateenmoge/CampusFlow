@@ -84,7 +84,7 @@ StudentPages,OrganizerPages,AdminPages,ForgotPassword,ResetPassword,MfaVerify,Se
 `src/context/AuthContext.tsx`, `src/components/ProtectedRoute.tsx`, `scripts/{verify-*,load-test,backup}`.
 No dependency added or removed.
 
-**Verification for this redesign:** `npx tsc -b` clean · `npm run build` clean · `npm run test` 54/54 ·
+**Verification for this redesign:** `npx tsc -b` clean · `npm run build` clean · `npm run test` 63/63 ·
 `npm run verify:live` 15/15 · `verify:auth` 5/5 · `verify:2fa` 6/6 · `verify:realtime` PASS ·
 `load:test` 15×3, zero overbooks, p95 408 ms · new `npm run verify:ui` 17/17 · overflow audit PASS
-(23 routes × 5 widths) · 25 screenshots regenerated.
+(23 routes × 5 widths) · 26 screenshots currently present.

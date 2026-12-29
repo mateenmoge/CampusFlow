@@ -12,11 +12,13 @@
  * percentiles across every request. This is the measurement behind the claim
  * "the row lock prevents overbooking".
  */
+import { requireDemoPassword } from './demo-credentials.mjs'
+
 const url = process.env.SUPABASE_URL
 const key = process.env.SUPABASE_KEY
 const ROUNDS = Number(process.argv[2] ?? 10)
 const CAPACITY = Number(process.argv[3] ?? 2)
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'CampusFlow@2026'
+const PASSWORD = requireDemoPassword()
 
 if (!url || !key) {
   console.error('Set SUPABASE_URL and SUPABASE_KEY (publishable key only).')

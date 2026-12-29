@@ -16,11 +16,12 @@
  *   npm run verify:ui
  */
 import { chromium } from 'playwright'
+import { requireDemoPassword } from './demo-credentials.mjs'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:5173'
 const URL = process.env.SUPABASE_URL
 const KEY = process.env.SUPABASE_KEY
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'CampusFlow@2026'
+const PASSWORD = requireDemoPassword()
 
 if (!URL || !KEY) {
   console.error('Set SUPABASE_URL and SUPABASE_KEY (publishable key only), e.g. via --env-file=.env with SUPABASE_* names.')

@@ -55,19 +55,23 @@ AI-generated UI. The skill is vendored, with its licence, at `.agents/skills/uns
 and why is recorded in `REDESIGN_REPORT.md` §0. Layout is verified for horizontal overflow at
 1440 / 1280 / 768 / 390 / 360 px (`npm run screenshots` runs the audit and prints PASS/FAIL).
 
-## Live demo
-The app is wired to a live Supabase project (`ap-south-1`). Demo accounts (demo data only):
+## Demo accounts
+Demo account identifiers used by the walkthrough (not credentials):
 
-| Role | Email | Password |
-|---|---|---|
-| Student | `student@demo.test` | `CampusFlow@2026` |
-| Student | `student2@demo.test` | `CampusFlow@2026` |
-| Organizer | `organizer@demo.test` | `CampusFlow@2026` |
-| Admin | `admin@demo.test` | `CampusFlow@2026` |
+| Role | Email |
+|---|---|
+| Student | `student@demo.test` |
+| Student | `student2@demo.test` |
+| Organizer | `organizer@demo.test` |
+| Admin | `admin@demo.test` |
 
-`npm run verify:live` re-runs the end-to-end checks against the live backend (including a real
-parallel race for the last seat). `npm run verify:ui` drives the redesigned UI in Chromium and
-asserts the user-visible result of register → QR ticket → check-in → reuse-rejection → cancel.
+No shared demo password is stored in the repository. Supply `DEMO_PASSWORD` through a
+private local environment when using scripts that sign in. Disable these public demo accounts
+or securely rotate their credentials before production.
+
+The live backend/browser checks below have historical passing results from before migration 004;
+they have not been rerun against the current remote project. They require a disposable Supabase
+project because they create or modify test data and accounts.
 `npm run screenshots` regenerates `docs/screenshots/` and the responsive overflow audit.
 
 ![Landing page](docs/screenshots/01-landing.png)
@@ -102,18 +106,14 @@ npm run dev            # http://localhost:5173
 The UI runs without env vars (public pages render), but login/events need a Supabase project.
 
 ## Tests
-- `npm run test` → **54 passing**: 27 database tests executing the real migrations against Postgres (PGlite/WASM) plus 27 frontend unit/render tests.
-- `npm run verify:live` → **15/15 checks** against the live project, including 3 students racing for 2 seats in parallel (exactly 2 confirmed, 1 waitlisted) and RLS denial checks.
+- `npm run test` → **68 passing**: 37 database tests executing migrations 001, 002, 004 and 005 against Postgres (PGlite/WASM), plus 31 frontend unit/render tests. Migration 003 is not executed by PGlite. This is local verification, not a remote database check.
+- `npm run verify:live` → historical result 15/15 before migration 004; not rerun for this change.
 - `npm run build` → strict typecheck + production bundle.
-- `npm run verify:auth` → 5/5 (no account enumeration, reset mechanics)
-- `npm run verify:2fa` → 6/6 with real TOTP codes
-- `npm run verify:ui` → **17/17** browser checks: landing, filters, registration result, QR ticket code, valid check-in, reused-ticket rejection, attendance row, cancel-with-confirmation, admin self-role lock, signed-out redirects
-- `npm run screenshots` → 25 screenshots + **overflow PASS** (23 routes × 5 widths)
-- `npm run load:test` → 15 races × 3 users, zero overbooks, p95 408 ms (max 465 ms)
-- `bash scripts/backup.sh` → verified 52 kB `pg_dump` of the live schema.
-- `npm audit` → 0 vulnerabilities.
+- `npm run verify:auth`, `npm run verify:2fa`, `npm run verify:ui`, `npm run verify:realtime` and `npm run load:test` have prior reported results but are not revalidated against the current remote project. They use demo credentials and/or write backend data; run only against a disposable test project with a privately supplied `DEMO_PASSWORD`.
+- `npm run screenshots` → 26 screenshots currently present; the responsive audit covers 23 routes × 5 widths.
+- `bash scripts/backup.sh` and `npm audit` have historical results; neither was run as part of the current local verification.
 
-A per-item review of 100+ production-hardening items (what's done, what's deliberately out of scope and why): [HARDENING_AUDIT.md](HARDENING_AUDIT.md).
+A per-item review of production-hardening items (what's done, what's deliberately out of scope and why): [HARDENING_AUDIT.md](HARDENING_AUDIT.md). Migrations `004_authorization_privacy.sql` and `005_rpc_privilege_hardening.sql` are present locally and covered by local tests, but have not been verified or confirmed applied remotely. Before considering either for a remote project, check its migration history and run the read-only [policy preflight](supabase/audits/004_policy_preflight.sql) as described in [SETUP_FOR_BEGINNERS.md](SETUP_FOR_BEGINNERS.md). That preflight does not cover table-level grants or `TRUNCATE`; reported production table-privilege findings remain unresolved.
 
 Details: [TESTING.md](TESTING.md).
 
